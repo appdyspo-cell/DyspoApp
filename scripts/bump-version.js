@@ -11,6 +11,7 @@
  *   - android/prod/app/build.gradle : versionName + versionCode (+1)
  *   - ios/prod/App/App.xcodeproj/project.pbxproj : MARKETING_VERSION + CURRENT_PROJECT_VERSION (+1)
  *   - package.json : version
+ *   - CLAUDE.md : ligne « Current versionCode »
  * La version de départ est la plus haute des deux plateformes, pour qu'elles ne divergent jamais.
  */
 const fs = require('fs');
@@ -89,6 +90,16 @@ fs.writeFileSync(
     .replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${next};`)
     .replace(/CURRENT_PROJECT_VERSION = \d+;/g, `CURRENT_PROJECT_VERSION = ${iosBuild};`)
 );
+// CLAUDE.md : ligne « Current versionCode »
+const CLAUDE_MD = path.join(root, 'CLAUDE.md');
+if (fs.existsSync(CLAUDE_MD)) {
+  const md = fs.readFileSync(CLAUDE_MD, 'utf8');
+  fs.writeFileSync(
+    CLAUDE_MD,
+    md.replace(/Current versionCode: \*\*\d+\*\* \(v[^)]+\)/, `Current versionCode: **${androidCode}** (v${next})`)
+  );
+}
+
 const pkg = JSON.parse(fs.readFileSync(PKG, 'utf8'));
 pkg.version = next;
 fs.writeFileSync(PKG, JSON.stringify(pkg, null, 2) + '\n');
