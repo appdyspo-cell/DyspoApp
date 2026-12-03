@@ -47,3 +47,18 @@
 ion-col {
   --padding-inline-start: 0;
 }
+
+// Badge « En cours » (événement commencé, pas encore terminé)
+.ongoing-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--ion-color-danger, #eb445a);
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  vertical-align: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}

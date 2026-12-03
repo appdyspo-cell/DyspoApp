@@ -117,6 +117,7 @@
         class="animate__animated animate__fadeIn"
         [agendaEvent]="nextEvent"
         [isInvitation]="false"
+        [ongoing]="isOngoing(nextEvent)"
         (click)="openAgendaEventInfo(nextEvent)"
       >
       </app-agenda-event-mini>

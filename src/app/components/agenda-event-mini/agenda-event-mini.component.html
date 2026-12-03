@@ -50,7 +50,9 @@
         max-width: 245px;
       "
     >
-      <div style="font-weight: 600; width: auto">{{ agendaEvent.title }}</div>
+      <div style="font-weight: 600; width: auto">
+        <span *ngIf="ongoing" class="ongoing-badge">En cours</span>{{ agendaEvent.title }}
+      </div>
       <div
         [ngClass]="{
           'label-bg-kids': agendaEvent.type === agendaEventType.KIDS,

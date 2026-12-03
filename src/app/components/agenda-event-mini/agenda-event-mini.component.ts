@@ -17,6 +17,8 @@ export class AgendaEventMiniComponent implements OnInit {
   @Output() outevt = new EventEmitter<string>();
   @Input() agendaEvent!: AgendaEvent;
   @Input() isInvitation!: boolean;
+  /** Affiche le badge « En cours » (page d'accueil) */
+  @Input() ongoing = false;
   agendaEventType = AgendaEventType;
   display_date_1: string | undefined;
   display_date_2: string | undefined;

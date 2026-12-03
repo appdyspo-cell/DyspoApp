@@ -50,6 +50,10 @@ export class UserStatusPage implements OnInit, OnDestroy {
   userInfo: AppUser | undefined;
   dyspoStatus = UserDyspoStatus;
   nextAgendaEvents: AgendaEvent[] = [];
+  /** Tous les événements reçus de Firestore ; nextAgendaEvents en est la vue filtrée */
+  private allAgendaEvents: AgendaEvent[] = [];
+  /** Re-filtre chaque minute : un événement disparaît à son heure de fin */
+  private nextEventsInterval?: ReturnType<typeof setInterval>;
 
   // ── CTA animated phrases ──────────────────────────────────────────────────
   readonly ctaPhrases = [
@@ -110,13 +114,8 @@ export class UserStatusPage implements OnInit, OnDestroy {
     this.friends$ = this.friendService.friends$;
     this.agendaEventsSubscription = this.agendaSvc.agendaEvents$.subscribe(
       (agendaEvents) => {
-        this.nextAgendaEvents = agendaEvents
-          .filter((agEvent) => isAfter(parseISO(agEvent.startISO), new Date()))
-          .sort((a, b) => {
-            const d1 = parseISO(a.startISO);
-            const d2 = parseISO(b.startISO);
-            return isBefore(d1, d2) ? -1 : isAfter(d1, d2) ? 1 : 0;
-          });
+        this.allAgendaEvents = agendaEvents;
+        this.refreshNextEvents();
       }
     );
 
@@ -173,7 +172,33 @@ export class UserStatusPage implements OnInit, OnDestroy {
     this.agendaDysposSubscription?.unsubscribe();
   }
 
+  /**
+   * Événements affichés sur l'accueil : en cours ou à venir. Un événement reste
+   * visible jusqu'à son heure de fin (badge « En cours » pendant qu'il a lieu).
+   */
+  refreshNextEvents() {
+    const now = new Date();
+    this.nextAgendaEvents = this.allAgendaEvents
+      .filter((agEvent) => isAfter(parseISO(agEvent.endISO), now))
+      .sort((a, b) => {
+        const d1 = parseISO(a.startISO);
+        const d2 = parseISO(b.startISO);
+        return isBefore(d1, d2) ? -1 : isAfter(d1, d2) ? 1 : 0;
+      });
+  }
+
+  isOngoing(agEvent: AgendaEvent): boolean {
+    const now = new Date();
+    return !isAfter(parseISO(agEvent.startISO), now) && isAfter(parseISO(agEvent.endISO), now);
+  }
+
+  ionViewWillEnter() {
+    this.refreshNextEvents();
+  }
+
   async ngOnInit() {
+    this.nextEventsInterval = setInterval(() => this.refreshNextEvents(), 60_000);
+
     this.ctaInterval = setInterval(() => {
       this.ctaVisible = false;
       setTimeout(() => {
@@ -205,6 +230,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     if (this.ctaInterval) clearInterval(this.ctaInterval);
+    if (this.nextEventsInterval) clearInterval(this.nextEventsInterval);
     this.unsubscribeAll();
     this.resumeHandle?.remove();
   }
