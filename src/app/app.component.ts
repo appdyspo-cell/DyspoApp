@@ -176,8 +176,9 @@ export class AppComponent {
   }
 
   /**
-   * Popup unique affiché une seule fois aux utilisateurs existants qui n'ont
-   * jamais configuré leur calendrier de disponibilités (dyspo_fill_end_date_ms absent).
+   * Popup unique affiché une seule fois aux utilisateurs (nouveaux ou existants)
+   * qui n'ont jamais configuré leur calendrier : ni assistant déjà utilisé
+   * (dyspo_fill_end_date_ms absent), ni disponibilité saisie à partir d'aujourd'hui.
    *
    * - Sans enfants → remplit tout en vert (DYSPO) pour 1 an.
    * - Avec enfants → affiche la grille de garde 2 semaines, puis remplit le calendrier.
@@ -191,6 +192,13 @@ export class AppComponent {
     // Déjà montré lors d'une session précédente
     const storageKey = `dyspo_cal_setup_${user.uid}`;
     if (localStorage.getItem(storageKey)) return;
+
+    // Calendrier déjà rempli à la main (sans passer par l'assistant) → ne pas
+    // le proposer : il écraserait les disponibilités saisies.
+    if (await this.agendaSvc.hasFilledDyspos(user.uid!)) {
+      localStorage.setItem(storageKey, '1');
+      return;
+    }
     localStorage.setItem(storageKey, '1');
 
     const modal = await this.modalCtrl.create({

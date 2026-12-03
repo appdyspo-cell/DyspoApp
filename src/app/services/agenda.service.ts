@@ -20,6 +20,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   query,
   runTransaction,
@@ -601,6 +602,32 @@ export class AgendaService {
 
     const dyspos = await Promise.all(fetchPromises);
     return dyspos;
+  }
+
+  /**
+   * true si l'utilisateur a déjà au moins une disponibilité renseignée
+   * (verte, bleue ou rouge) à partir d'aujourd'hui. Sert à ne pas proposer
+   * l'assistant de remplissage à quelqu'un qui a déjà rempli son calendrier.
+   * En cas d'erreur, renvoie true pour ne jamais risquer d'écraser ses données.
+   */
+  async hasFilledDyspos(uid: string): Promise<boolean> {
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const snap = await getDocs(
+        query(
+          collection(this.firestore, `agenda_dyspos/${uid}/dyspo_list`),
+          where('time', '>=', today.getTime()),
+          limit(31)
+        )
+      );
+      return snap.docs.some(
+        (d) => (d.data() as AgendaDyspoItem).userDyspo !== UserDyspoStatus.UNDEFINED
+      );
+    } catch (e) {
+      this.utils.log('hasFilledDyspos error', e);
+      return true;
+    }
   }
 
   /**
