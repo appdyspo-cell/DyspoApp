@@ -219,17 +219,6 @@ export class AgendaPage implements AfterViewInit {
       this.tagCalendarUserDyspoData();
     }
     this.cdr.detectChanges();
-    this.handlePendingDeepLink();
-  }
-
-  private handlePendingDeepLink() {
-    const uid = this.agendaSvc.pendingDeepLinkEventUid;
-    if (!uid) return;
-    this.agendaSvc.pendingDeepLinkEventUid = null;
-    const event = this.agendaSvc.agendaEvents.find((e) => e.uid === uid);
-    if (event) {
-      this.openEvent(event);
-    }
   }
 
   ngOnDestroy() {

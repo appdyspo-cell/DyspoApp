@@ -44,6 +44,20 @@ export class UtilsService {
     }
   }
 
+  /**
+   * Ouvre une URL dans l'app système (App Store, Plans…) plutôt que dans le
+   * navigateur intégré. iOS : window.open est confié par Capacitor à
+   * UIApplication.open. Android : Browser.open (Chrome Custom Tab, qui renvoie
+   * les liens Play Store vers l'app Play Store).
+   */
+  openExternal(url: string) {
+    if (Capacitor.getPlatform() === 'ios') {
+      window.open(url, '_blank');
+    } else {
+      this.openUrl(url);
+    }
+  }
+
   // Wrapper of this.logger.logDebug()
   log(message?: any, ...optionalParams: any[]) {
     if (environment.debug) {

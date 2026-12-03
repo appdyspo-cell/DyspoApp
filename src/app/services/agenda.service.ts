@@ -605,6 +605,27 @@ export class AgendaService {
   }
 
   /**
+   * Événement par uid : d'abord dans les listes déjà chargées (événements +
+   * invitations), sinon lu dans Firestore. null si introuvable ou non autorisé.
+   */
+  async getEventByUid(uid: string): Promise<{ event: AgendaEvent; isInvitation: boolean } | null> {
+    const own = this.agendaEvents.find((e) => e.uid === uid);
+    if (own) return { event: own, isInvitation: false };
+    const invit = this.agendaEventInvitations.find((e) => e.uid === uid);
+    if (invit) return { event: invit, isInvitation: true };
+    try {
+      const snap = await getDoc(doc(this.firestore, 'agenda_events', uid));
+      if (!snap.exists()) return null;
+      const event = snap.data() as AgendaEvent;
+      const isInvitation = !(event.members_uid || []).includes(this.uid);
+      return { event, isInvitation };
+    } catch (e) {
+      this.utils.log('getEventByUid error', e);
+      return null;
+    }
+  }
+
+  /**
    * true si l'utilisateur a déjà au moins une disponibilité renseignée
    * (verte, bleue ou rouge) à partir d'aujourd'hui. Sert à ne pas proposer
    * l'assistant de remplissage à quelqu'un qui a déjà rempli son calendrier.

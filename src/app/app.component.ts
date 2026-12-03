@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { Auth, User, authState, user } from '@angular/fire/auth';
 import { AlertController, ModalController, NavController, Platform } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
@@ -12,10 +12,10 @@ import { NotificationService } from './services/notification.service';
 import { environment } from 'src/environments/environment';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
 import { UtilsService } from './services/utils.service';
 import { Contacts } from '@capacitor-community/contacts';
 import { AppUser } from './models/models';
+import { AgendaEventInfoComponent } from './components/agenda-event-info/agenda-event-info.component';
 import { CustodyRenewalModalComponent, CustodyRenewalResult } from './components/custody-renewal/custody-renewal-modal.component';
 import { CalendarOnboardingModalComponent, CalendarOnboardingResult } from './components/calendar-onboarding/calendar-onboarding-modal.component';
 import { RemoteConfig, fetchAndActivate, getValue } from '@angular/fire/remote-config';
@@ -39,6 +39,7 @@ export class AppComponent {
     private translate: TranslateService,
     private navController: NavController,
     private modalCtrl: ModalController,
+    private ngZone: NgZone,
     private alertCtrl: AlertController,
     private remoteConfig: RemoteConfig,
 
@@ -109,6 +110,8 @@ export class AppComponent {
                 this.checkFirstCalendarSetup(appUser).then(() => {
                   this.checkCustodyRenewal(appUser);
                 });
+                // App ouverte depuis un lien d'événement alors qu'elle était fermée
+                this.openPendingDeepLink();
               }, 1200);
             })
             .catch(async (err) => {
@@ -161,18 +164,55 @@ export class AppComponent {
       }
     });
 
-    // Deep links : dyspo://event/<uid>
-    App.addListener('appUrlOpen', (event) => {
-      const match = event.url.match(/^dyspo:\/\/event\/(.+)$/);
+    // Deep links : dyspo://event/<uid> (lien « Ouvrir l'événement » ajouté dans
+    // le calendrier du téléphone). Mémorisé puis ouvert dès que l'utilisateur
+    // est connecté — à chaud tout de suite, à froid après l'init des services.
+    const handleDeepLink = (url: string | undefined) => {
+      const match = url?.match(/^dyspo:\/\/event\/([^/?#]+)/);
       if (!match) return;
-      this.agendaSvc.pendingDeepLinkEventUid = match[1];
-      this.navController.navigateRoot('/tabs');
-    });
+      this.ngZone.run(() => {
+        this.agendaSvc.pendingDeepLinkEventUid = decodeURIComponent(match[1]);
+        if (this.userSvc.userInfo?.uid) {
+          this.openPendingDeepLink();
+        }
+      });
+    };
+    App.addListener('appUrlOpen', (event) => handleDeepLink(event.url));
+    // Démarrage à froid : selon la plateforme, appUrlOpen peut ne pas être émis
+    App.getLaunchUrl()
+      .then((launch) => handleDeepLink(launch?.url))
+      .catch(() => {});
   }
 
   ngOnDestroy() {
     this.authStateSubscription.unsubscribe();
     //this.userSubscription.unsubscribe();
+  }
+
+  /**
+   * Ouvre la fiche de l'événement mémorisé par un deep link. Les événements
+   * peuvent ne pas être encore chargés (démarrage à froid) : getEventByUid lit
+   * alors directement Firestore.
+   */
+  private async openPendingDeepLink() {
+    const uid = this.agendaSvc.pendingDeepLinkEventUid;
+    if (!uid) return;
+    this.agendaSvc.pendingDeepLinkEventUid = null;
+
+    const found = await this.agendaSvc.getEventByUid(uid);
+    if (!found) {
+      this.utils.showToastError("Cet événement n'existe plus ou ne vous est pas accessible");
+      return;
+    }
+    const modal = await this.modalCtrl.create({
+      component: AgendaEventInfoComponent,
+      componentProps: {
+        agendaEvent: found.event,
+        isInvitation: found.isInvitation,
+        isMulti: found.event.is_multi,
+      },
+    });
+    await modal.present();
   }
 
   /**
@@ -299,7 +339,7 @@ export class AppComponent {
         android_min_version: '0.0.0',
         ios_min_version: '0.0.0',
         android_store_url: 'https://play.google.com/store/apps/details?id=com.liaisongraphique.dyspo',
-        ios_store_url: 'https://apps.apple.com/app/dyspo/id6472632999',
+        ios_store_url: 'https://apps.apple.com/app/dyspo/id6478592537',
       };
       await fetchAndActivate(this.remoteConfig);
 
@@ -327,7 +367,7 @@ export class AppComponent {
             {
               text: 'Mettre à jour',
               handler: () => {
-                Browser.open({ url: storeUrl });
+                this.utils.openExternal(storeUrl);
               },
             },
           ],
