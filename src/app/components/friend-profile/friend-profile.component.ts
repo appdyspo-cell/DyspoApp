@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { AlertController, ModalController } from '@ionic/angular';
-import { Friend, AppUser, UserDyspoStatus } from 'src/app/models/models';
+import { Friend, AppUser, FriendStatus, UserDyspoStatus } from 'src/app/models/models';
 import { AgendaService } from 'src/app/services/agenda.service';
 import { FriendsService } from 'src/app/services/friends.service';
 import { UtilsService } from 'src/app/services/utils.service';
@@ -41,6 +41,26 @@ export class FriendProfileComponent implements OnInit {
 
   async ngOnInit() {
     if (!this.user?.uid) return;
+
+    // La relation réelle (liste d'amis) prime sur ce que passe l'appelant, pour
+    // que la fiche affiche partout le bon bouton :
+    // ami → « Ne plus être ami », demande envoyée → « Demande envoyée »,
+    // invitation reçue → Accepter / Refuser, sinon « Demander en ami ».
+    switch (this.friendsSvc.getFriendStatus(this.user.uid)) {
+      case FriendStatus.FRIEND:
+        this.isFriend = true;
+        this.isPendingInvitation = false;
+        break;
+      case FriendStatus.INVITED:
+        this.isFriend = false;
+        this.isPendingInvitation = false;
+        this.requested = true;
+        break;
+      case FriendStatus.SUGGESTED:
+        this.isFriend = false;
+        this.isPendingInvitation = true;
+        break;
+    }
 
     // Statut dyspo du jour (en parallèle avec les amis communs)
     const [dyspoMap, commonCount] = await Promise.all([

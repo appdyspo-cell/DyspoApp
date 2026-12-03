@@ -57,9 +57,13 @@ export class FriendsPage implements OnInit {
   }
 
   async openFriendProfile(user: AppUser) {
+    // isFriend vaut false par défaut dans FriendProfileComponent : il faut le
+    // calculer, sinon un ami est affiché comme un inconnu (pas d'« Amis en
+    // commun », bouton « Demander en ami »). Sert aussi aux résultats de recherche.
+    const isFriend = this.friends.some((f) => (f.friend_uid || f.uid) === user.uid);
     const modal = await this.modalCtrl.create({
       component: FriendProfileComponent,
-      componentProps: { user },
+      componentProps: { user, isFriend },
       cssClass: 'friend-profile-modal',
     });
     await modal.present();
