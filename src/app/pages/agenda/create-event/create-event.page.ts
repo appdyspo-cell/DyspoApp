@@ -472,7 +472,8 @@ export class CreateEventPage implements OnInit, OnDestroy {
           this.utils.showToastError("L'heure de fin doit être après l'heure de début");
           return;
         }
-        if (this.mode === 'new' && this.agendaEvent.members_invited_uid.length === 0) {
+        // Participant obligatoire seulement pour un événement de groupe (pas pour un événement perso)
+        if (this.mode === 'new' && this.is_multi && this.agendaEvent.members_invited_uid.length === 0) {
           this.utils.showToastError('Invitez au moins un participant pour créer l\'événement');
           return;
         }
