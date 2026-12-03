@@ -75,8 +75,9 @@ if (cmp(next, current) < 0 || (cmp(next, current) === 0 && !androidCodeOverride)
   process.exit(1);
 }
 
-const androidCode = androidCodeOverride || android.build + 1;
-const iosBuild = ios.build + 1;
+const baseBuild = Math.max(android.build, ios.build);
+const androidCode = androidCodeOverride || baseBuild + 1;
+const iosBuild = androidCode; // toujours identique à androidCode
 
 fs.writeFileSync(
   GRADLE,
