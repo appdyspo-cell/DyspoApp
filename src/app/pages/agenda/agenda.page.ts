@@ -169,8 +169,17 @@ export class AgendaPage implements AfterViewInit {
         // Check if shareAgenda is allowed
 
         this.isFriendMode = true;
-        this.agendaFriend =
+        // Au retour sur cette page (ex. création d'événement annulée avec la
+        // flèche retour), Ionic réactive la route et params est ré-émis, mais
+        // la navigation retour ne porte plus le state « friend ». On garde alors
+        // l'ami déjà affiché au lieu de l'effacer (sinon : « Utilisateur
+        // introuvable » et nom vide dans l'en-tête et le bandeau).
+        const navFriend: Friend | undefined =
           this.router.getCurrentNavigation()?.extras.state?.['friend'];
+        if (!navFriend && this.agendaFriend) {
+          return;
+        }
+        this.agendaFriend = navFriend;
         console.log('Friend Ag events', this.agendaFriend);
         const friendUid = this.agendaFriend?.friend_uid || this.agendaFriend?.uid;
         if (!friendUid) {
