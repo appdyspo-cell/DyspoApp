@@ -19,6 +19,7 @@ import { cloneDeep, reduce } from 'lodash';
 import { Subscription, take } from 'rxjs';
 import { ChatMenuComponent } from 'src/app/components/chat-menu/chat-menu.component';
 import { DyspoViewerComponent } from 'src/app/components/dyspo-viewer/dyspo-viewer.component';
+import { AttachmentPreviewComponent, AttachmentPreviewResult } from 'src/app/components/attachment-preview/attachment-preview.component';
 import { HelperComponent } from 'src/app/components/helper/helper.component';
 import { Preferences } from '@capacitor/preferences';
 import {
@@ -87,7 +88,6 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   member_infos: AppUser[] = [];
   member_infos_obj: Record<string, AppUser> = {};
   defaultAvatar = 'assets/img/user.jpg';
-  pendingAttachment: string | undefined;
   deviceInfo!: DeviceInfo;
   display_date_1: string | undefined;
   display_date_2: string | undefined;
@@ -347,7 +347,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     console.log('Send msg');
     this.setViewType('');
 
-    if (this.userInput !== '' || this.pendingAttachment !== undefined) {
+    if (this.userInput.trim() !== '') {
       const timeMoment = format(new Date(), 'dd/MM/yyyy HH:mm');
       const d = new Date();
 
@@ -362,12 +362,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
         deleted_by: [],
       };
 
-      if (this.pendingAttachment) {
-        message.image = this.pendingAttachment;
-      }
-
       this.chatSvc.sendMsg(message, this.agendaEvent);
-      this.pendingAttachment = undefined;
 
       this.notificationsSvc.sendMessageInGroup(
         this.agendaEvent.uid!,
@@ -574,39 +569,75 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     //this.router.navigate(['./group-info']);
   }
 
+  /** Caméra → aperçu (légende + envoi) */
   async takePhoto() {
     this.viewType = '';
-    const { filepath } = await this.mediaSvc.takePhoto({
-      firebasePath:
-        environment.firebase_event_root + '/' + this.agendaEvent.uid,
-      filename: 'att_' + new Date().getTime() + '.jpg',
-      source: CameraSource.Camera,
-      allowEditing: false,
-    });
-    if (!filepath) {
-      this.utils.showToastError("Impossible d'accéder à la photo");
-      return;
-    }
-    this.pendingAttachment = filepath;
-    this.changeDetectorRef.detectChanges();
-    this.scrollDown();
+    const photo = await this.mediaSvc.captureChatImage();
+    if (!photo) return; // annulé
+    await this.previewAndSendPhotos([photo]);
   }
+
+  /** Galerie (plusieurs photos possibles) → aperçu (légende + envoi) */
   async openGallery() {
     this.viewType = '';
-    const { filepath } = await this.mediaSvc.takePhoto({
-      firebasePath:
-        environment.firebase_event_root + '/' + this.agendaEvent.uid,
-      filename: 'att_' + new Date().getTime() + '.jpg',
-      source: CameraSource.Photos,
-      allowEditing: false,
+    const photos = await this.mediaSvc.pickChatImages(10);
+    if (photos.length === 0) return; // annulé
+    await this.previewAndSendPhotos(photos);
+  }
+
+  /**
+   * Aperçu plein écran façon WhatsApp, puis envoi direct à la validation :
+   * une photo = un message ; la légende accompagne la première photo.
+   */
+  private async previewAndSendPhotos(photos: string[]) {
+    const modal = await this.modalCtrl.create({
+      component: AttachmentPreviewComponent,
+      componentProps: { photos, title: this.agendaEvent.title },
+      cssClass: 'attachment-preview-modal',
     });
-    if (!filepath) {
-      this.utils.showToastError("Impossible d'accéder à la galerie");
-      return;
+    await modal.present();
+    const { data } = await modal.onWillDismiss<AttachmentPreviewResult>();
+    if (!data || data.photos.length === 0) return;
+
+    const count = data.photos.length;
+    await this.utils.showLoader();
+    try {
+      const base = Date.now();
+      // Upload en parallèle, envoi des messages dans l'ordre choisi
+      const urls = await Promise.all(
+        data.photos.map((webPath, i) =>
+          this.mediaSvc.uploadLocalImage(
+            webPath,
+            `${environment.firebase_event_root}${this.agendaEvent.uid}/att_${base}_${i}.jpg`
+          )
+        )
+      );
+      for (let i = 0; i < urls.length; i++) {
+        const d = new Date(base + i); // +1 ms : ordre stable dans la discussion
+        const message: ChatMessage = {
+          sender: this.my_uid,
+          time: format(d, 'dd/MM/yyyy HH:mm'),
+          time_ms: d.getTime(),
+          message: i === 0 ? data.caption : '',
+          uid: 'msg_' + d.getTime(),
+          date_ISO: d.toISOString(),
+          read_by: [],
+          deleted_by: [],
+          image: urls[i],
+        };
+        await this.chatSvc.sendMsg(message, this.agendaEvent);
+      }
+      this.notificationsSvc.sendMessageInGroup(
+        this.agendaEvent.uid!,
+        data.caption || (count > 1 ? `📷 ${count} photos` : '📷 Photo')
+      );
+      this.utils.hideLoader();
+      this.scrollDown();
+    } catch (e) {
+      this.utils.hideLoader();
+      this.utils.showToastError("L'envoi des photos a échoué, réessayez");
+      console.error('previewAndSendPhotos', e);
     }
-    this.pendingAttachment = filepath;
-    this.changeDetectorRef.detectChanges();
-    this.scrollDown();
   }
 
   async openImage(msg: ChatMessage, event: any) {
@@ -694,19 +725,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   }
 
   getInputPlaceholder() {
-    if (this.pendingAttachment) {
-      return 'Ajoutez une légende';
-    } else {
-      return 'Tapez votre message';
-    }
-  }
-
-  getUserInputAttachment() {
-    if (this.userInput && this.userInput.length > 0) {
-      return this.userInput;
-    } else {
-      return 'Ajoutez une légende';
-    }
+    return 'Tapez votre message';
   }
 
   onMsgInputFocused() {

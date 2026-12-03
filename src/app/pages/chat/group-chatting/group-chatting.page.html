@@ -123,23 +123,6 @@
       </div>
     </ng-container>
 
-    <!-- Pending Attachment -->
-    <div class="wa-message-row wa-sent" *ngIf="pendingAttachment">
-      <div class="wa-bubble-wrapper">
-        <div class="wa-bubble-tail"></div>
-        <div class="wa-bubble">
-          <div class="wa-message-image">
-            <img [src]="pendingAttachment" />
-          </div>
-          <div class="wa-message-content">
-            <span class="wa-text">{{getUserInputAttachment()}}</span>
-            <div class="wa-message-meta">
-              <span class="wa-time">Envoi...</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </ion-content>
 

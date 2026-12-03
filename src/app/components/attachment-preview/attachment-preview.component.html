@@ -1,0 +1,49 @@
+<div class="ap-root">
+  <!-- En-tête : fermer + titre -->
+  <div class="ap-top">
+    <button class="ap-icon-btn" (click)="cancel()" aria-label="Annuler">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+    <span class="ap-title">{{ title }}</span>
+  </div>
+
+  <!-- Photo sélectionnée -->
+  <div class="ap-main">
+    <img *ngIf="selectedPhoto" [src]="selectedPhoto" class="ap-main-img" />
+  </div>
+
+  <!-- Bas : miniatures, légende, envoi -->
+  <div class="ap-bottom">
+    <div class="ap-thumbs" *ngIf="photos.length > 1">
+      <div
+        *ngFor="let photo of photos; let i = index"
+        class="ap-thumb"
+        [class.ap-thumb-active]="i === selectedIndex"
+        (click)="select(i)"
+      >
+        <img [src]="photo" />
+        <button class="ap-thumb-remove" (click)="remove(i, $event)" aria-label="Retirer">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="ap-input-row">
+      <div class="ap-caption-wrap">
+        <ion-textarea
+          class="ap-caption"
+          [autoGrow]="true"
+          rows="1"
+          maxlength="500"
+          [(ngModel)]="caption"
+          placeholder="Ajouter une légende…"
+        ></ion-textarea>
+      </div>
+
+      <button class="ap-send" (click)="send()" aria-label="Envoyer">
+        <ion-icon name="send"></ion-icon>
+        <span class="ap-count">{{ photos.length }}</span>
+      </button>
+    </div>
+  </div>
+</div>

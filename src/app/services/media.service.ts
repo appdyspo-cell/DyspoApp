@@ -4,6 +4,7 @@ import {
   StringFormat,
   getDownloadURL,
   ref,
+  uploadBytes,
   uploadString,
 } from '@angular/fire/storage';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -74,6 +75,55 @@ export class MediaService {
       });
       await actionSheet.present();
     });
+  }
+
+  // ── Pièces jointes du chat (aperçu avant envoi, façon WhatsApp) ─────────────
+
+  /**
+   * Sélection de plusieurs photos dans la galerie (Photo Picker Android, pas de
+   * permission). Renvoie les chemins locaux (webPath) pour l'aperçu ; rien
+   * n'est envoyé à Firebase ici. [] si l'utilisateur annule.
+   */
+  async pickChatImages(limit = 10): Promise<string[]> {
+    try {
+      const { photos } = await Camera.pickImages({
+        quality: 60,
+        width: 1600,
+        correctOrientation: true,
+        limit,
+      });
+      return photos.map((p) => p.webPath).filter((w): w is string => !!w);
+    } catch {
+      return []; // annulation
+    }
+  }
+
+  /** Photo prise avec l'appareil, pour l'aperçu. undefined si annulée. */
+  async captureChatImage(): Promise<string | undefined> {
+    try {
+      const photo = await Camera.getPhoto({
+        source: CameraSource.Camera,
+        resultType: CameraResultType.Uri,
+        quality: 60,
+        width: 1600,
+        correctOrientation: true,
+        allowEditing: false,
+      });
+      return photo.webPath;
+    } catch {
+      return undefined; // annulation
+    }
+  }
+
+  /** Envoie une image locale (webPath) dans Firebase Storage ; renvoie son URL. */
+  async uploadLocalImage(webPath: string, storagePath: string): Promise<string> {
+    const blob = await (await fetch(webPath)).blob();
+    const fileRef = ref(this.storage, storagePath);
+    // contentType explicite requis par la règle Storage (image/.*)
+    await uploadBytes(fileRef, blob, {
+      contentType: blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg',
+    });
+    return getDownloadURL(fileRef);
   }
 
   async takePhoto(

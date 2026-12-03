@@ -10,6 +10,7 @@ import { LazyLoadImageModule } from 'ng-lazyload-image';
 import { ChatMenuComponent } from 'src/app/components/chat-menu/chat-menu.component';
 
 import { DyspoViewerComponent } from 'src/app/components/dyspo-viewer/dyspo-viewer.component';
+import { AttachmentPreviewComponent } from 'src/app/components/attachment-preview/attachment-preview.component';
 
 import { NgxPanZoomModule } from 'ngx-panzoom';
 import { ReportComponent } from 'src/app/components/report/report.component';
@@ -27,6 +28,7 @@ import { StatusPickerComponent } from 'src/app/calendar/components/status-picker
     AgendaEventInfoComponent,
     ChatMenuComponent,
     DyspoViewerComponent,
+    AttachmentPreviewComponent,
     ReportComponent,
     AlphabetScrollComponent,
     HelperComponent,
@@ -47,6 +49,7 @@ import { StatusPickerComponent } from 'src/app/calendar/components/status-picker
     ChatMenuComponent,
     AgendaEventInfoComponent,
     DyspoViewerComponent,
+    AttachmentPreviewComponent,
     ReportComponent,
     AlphabetScrollComponent,
     HelperComponent,
