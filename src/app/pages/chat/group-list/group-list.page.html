@@ -35,15 +35,13 @@
         class="wa-item animate__animated animate__fadeIn"
         [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
       >
-        <div class="member-avatars-stack" slot="start">
-          <img
-            *ngFor="let av of memberAvatarsMap.get(agendaEvent.uid!) ?? []; let j = index"
-            [src]="av"
-            class="stack-av"
-            [style.left.px]="j * 20"
-            [style.z-index]="3 - j"
-          />
-        </div>
+        <!-- Photo de l'événement (plus les photos des participants) -->
+        <img
+          slot="start"
+          class="event-avatar"
+          [src]="agendaEvent.avatar || defaultAvatar"
+          (error)="$any($event.target).src = defaultAvatar"
+        />
 
         <div class="wa-item-inner">
           <div class="wa-item-header">
@@ -97,14 +95,6 @@
         <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
         <ion-label>Non lus</ion-label>
       </ion-chip>
-      <ion-chip mode="md" [class.filter-chip-active]="currentFilter === 'recent'" (click)="setFilter('recent')">
-        <ion-icon name="time-outline"></ion-icon>
-        <ion-label>Récents</ion-label>
-      </ion-chip>
-      <ion-chip mode="md" [class.filter-chip-active]="currentFilter === 'favorites'" (click)="setFilter('favorites')">
-        <ion-icon name="star-outline"></ion-icon>
-        <ion-label>Favoris</ion-label>
-      </ion-chip>
     </div>
 
     <div *ngIf="filteredArchived.length === 0 && !isLoading" class="empty-state">
@@ -120,15 +110,13 @@
         class="wa-item animate__animated animate__fadeIn"
         [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
       >
-        <div class="member-avatars-stack" slot="start">
-          <img
-            *ngFor="let av of memberAvatarsMap.get(agendaEvent.uid!) ?? []; let j = index"
-            [src]="av"
-            class="stack-av"
-            [style.left.px]="j * 20"
-            [style.z-index]="3 - j"
-          />
-        </div>
+        <!-- Photo de l'événement (plus les photos des participants) -->
+        <img
+          slot="start"
+          class="event-avatar"
+          [src]="agendaEvent.avatar || defaultAvatar"
+          (error)="$any($event.target).src = defaultAvatar"
+        />
 
         <div class="wa-item-inner">
           <div class="wa-item-header">

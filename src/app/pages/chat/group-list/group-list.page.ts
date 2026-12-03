@@ -44,7 +44,6 @@ export class GroupListPage implements OnInit, OnDestroy {
   typeFilter: AgendaEventType | 'all' = 'all';
 
   defaultAvatar = 'assets/logo.svg';
-  memberAvatarsMap = new Map<string, string[]>();
 
   constructor(
     private route: Router,
@@ -89,17 +88,6 @@ export class GroupListPage implements OnInit, OnDestroy {
           ] as Chatroom;
         });
 
-        const friendMap = new Map(
-          this.friendsSvc.friends.map(f => [f.friend_uid!, f.userData?.avatarPath ?? this.defaultAvatar])
-        );
-        this.memberAvatarsMap.clear();
-        [...this.agendaEvents, ...this.agendaEventsArchived].forEach(ev => {
-          const avatars = ev.members_uid
-            .filter(uid => uid !== this.my_uid)
-            .slice(0, 3)
-            .map(uid => friendMap.get(uid) ?? this.defaultAvatar);
-          this.memberAvatarsMap.set(ev.uid!, avatars);
-        });
       }
     );
   }
