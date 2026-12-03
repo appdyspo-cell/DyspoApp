@@ -525,8 +525,7 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
         user: member,
         isFriend: member.is_my_friend !== false,
       },
-      initialBreakpoint: 0.75,
-      breakpoints: [0, 0.75, 1],
+      cssClass: 'friend-profile-modal', // fenêtre centrée, comme depuis la page Amis
     });
     await modal.present();
     const { data } = await modal.onDidDismiss();
