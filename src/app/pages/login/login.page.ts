@@ -74,8 +74,14 @@ export class LoginPage implements OnInit {
       this.authService
         .resetPw(email)
         .then(() => {
-          this.utils.showToastSuccess(
-            `Email envoyé à ${email} — vérifie aussi tes spams`
+          // Firebase (protection contre l'énumération d'adresses) répond OK même
+          // si aucun compte avec mot de passe n'existe : on ne peut pas affirmer
+          // que l'email est parti.
+          this.utils.showAlertSuccess(
+            'Vérifiez vos emails',
+            `Si un compte avec mot de passe existe pour ${email}, un email de réinitialisation vient d'être envoyé. ` +
+              `Pensez à vérifier vos spams. ` +
+              `Si vous vous connectez avec Google ou Apple, il n'y a pas de mot de passe : utilisez le bouton correspondant.`
           );
         })
         .catch((err: any) => {
