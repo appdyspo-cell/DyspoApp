@@ -134,6 +134,18 @@ export class FriendsPage implements OnInit {
    */
   private _dyspoCache: { date: string; key: string; map: Map<string, UserDyspoStatus> } | null = null;
 
+  // Lignes identifiées par uid : quand Firestore renvoie de nouveaux objets,
+  // Angular réutilise les lignes existantes au lieu de recréer les <img>
+  // (sinon chaque photo se recharge et clignote).
+  trackByFriendUid = (_: number, f: Friend) => f.friend_uid || f.uid;
+  trackByUid = (_: number, u: { uid?: string }) => u.uid;
+
+  /** Photo introuvable ou illisible → avatar par défaut (une seule fois) */
+  onAvatarError(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (!img.src.endsWith(this.defaultImage)) img.src = this.defaultImage;
+  }
+
   get filteredFriends(): Friend[] {
     if (!this.inputSearch) return this.friends;
     const query = this.inputSearch.toUpperCase();

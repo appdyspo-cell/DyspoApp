@@ -52,12 +52,14 @@
       showCancelButton="never"
     ></ion-searchbar>
     <ion-list [hidden]="autocompleteItems.length === 0" class="ion-no-padding">
-      <ion-item *ngFor="let user of autocompleteItems" lines="full" (click)="openFriendProfile(user)" button detail="false">
+      <ion-item *ngFor="let user of autocompleteItems; trackBy: trackByUid" lines="full" (click)="openFriendProfile(user)" button detail="false">
         <ion-thumbnail slot="start" class="avatar-thumbnail">
           <img
-            [defaultImage]="defaultImage"
-            [lazyLoad]="user.avatarPath!"
-            class="crop_img fade-img"
+            [src]="user.avatarPath || defaultImage"
+            (error)="onAvatarError($event)"
+            loading="lazy"
+            decoding="async"
+            class="crop_img"
           />
         </ion-thumbnail>
         <ion-label>
@@ -110,7 +112,7 @@
     >
       <ion-item-sliding
         [id]="'slidingItem' + i"
-        *ngFor="let friendListDoc of filteredFriends ; let i = index;"
+        *ngFor="let friendListDoc of filteredFriends; let i = index; trackBy: trackByFriendUid"
       >
         <ion-item-options>
           <ion-item-option
@@ -128,9 +130,11 @@
           >
             <ion-thumbnail>
               <img
-                [defaultImage]="defaultImage"
-                [lazyLoad]="friendListDoc.userData?.avatarPath!"
-                class="crop_img fade-img"
+                [src]="friendListDoc.userData?.avatarPath || defaultImage"
+                (error)="onAvatarError($event)"
+                loading="lazy"
+                decoding="async"
+                class="crop_img"
               />
             </ion-thumbnail>
           </div>
@@ -223,7 +227,7 @@
     <ion-list *ngIf="friendsSuggested.length > 0" class="ion-no-padding">
       <ion-item-sliding
         [id]="'slidingItemSuggested' + i"
-        *ngFor="let friendSuggested of friendsSuggested; let i = index;"
+        *ngFor="let friendSuggested of friendsSuggested; let i = index; trackBy: trackByFriendUid"
       >
         <ion-item-options side="end">
           <ion-item-option
@@ -240,9 +244,11 @@
           <div slot="start" class="inv-avatar-wrap"
             (click)="openInvitationProfile(friendSuggested, $event)">
             <img
-              [defaultImage]="defaultImage"
-              [lazyLoad]="friendSuggested.userData?.avatarPath!"
-              class="crop_img fade-img"
+              [src]="friendSuggested.userData?.avatarPath || defaultImage"
+              (error)="onAvatarError($event)"
+              loading="lazy"
+              decoding="async"
+              class="crop_img"
             />
           </div>
 
