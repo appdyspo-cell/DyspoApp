@@ -90,10 +90,25 @@ export class CreateGroupPage implements OnInit {
           });
           break;
       }
+      this.sortCheckedFriends();
     });
   }
 
   ngOnInit() {}
+
+  /**
+   * Membres du groupe (cochés) en haut, puis les autres amis ; chaque bloc par
+   * ordre alphabétique du prénom puis du nom. Tri fait une seule fois à
+   * l'ouverture : cocher / décocher ne fait pas sauter les lignes.
+   */
+  private sortCheckedFriends() {
+    const fullName = (c: CheckedFriends) =>
+      `${c.friend.userData?.firstname ?? ''} ${c.friend.userData?.lastname ?? ''}`.trim();
+    this.checkedFriends.sort((a, b) => {
+      if (a.isChecked !== b.isChecked) return a.isChecked ? -1 : 1;
+      return fullName(a).localeCompare(fullName(b), 'fr', { sensitivity: 'base' });
+    });
+  }
 
   // creategroupinfo() {
   //   this.route.navigate(['./create-group-info']);
