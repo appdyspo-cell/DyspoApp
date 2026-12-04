@@ -210,3 +210,14 @@ ion-item:last-child {
   display: flex;
   flex-direction: column;
 }
+
+// Amis sans photo : le picto par défaut (user.jpg, fond blanc) passe sur fond gris
+// léger, sinon la coche blanche de sélection est invisible.
+ion-thumbnail img[src*="user.jpg"] {
+  filter: brightness(0.9);
+}
+
+// Voile sous la coche : visible sur toutes les photos, claires comme sombres
+.thumbnail-checked {
+  background-color: rgba(0, 0, 0, 0.35);
+}
