@@ -271,6 +271,22 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     }
   }
 
+  /** Discussion à 3 participants ou plus : on affiche la photo de l'auteur des messages reçus */
+  get isGroupChat(): boolean {
+    return (this.agendaEvent?.members_uid?.length || 0) >= 3;
+  }
+
+  /** Premier message visible d'une série consécutive du même auteur */
+  isFirstOfSeries(index: number): boolean {
+    const sender = this.msgList[index]?.sender;
+    for (let j = index - 1; j >= 0; j--) {
+      const prev = this.msgList[j];
+      if (prev.is_deleted || prev.deleted_by?.includes(this.my_uid)) continue;
+      return prev.sender !== sender;
+    }
+    return true;
+  }
+
   private markVisibleMessagesRead() {
     for (const msg of this.msgList) {
       this.chatSvc.markMessageRead(msg, this.agendaEvent);

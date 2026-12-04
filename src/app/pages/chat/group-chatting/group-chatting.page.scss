@@ -12,8 +12,14 @@
   .wa-header-avatar {
     width: 38px;
     height: 38px;
-    margin-right: 8px;
+    margin-right: 0;
     cursor: pointer;
+  }
+
+  // Titre rapproché de la photo
+  ion-title {
+    padding-inline-start: 8px;
+    padding-inline-end: 4px;
   }
 
   .wa-header-info {
@@ -59,7 +65,7 @@
     display: flex;
     overflow-x: auto;
     padding: 0 var(--d-space-2);
-    gap: var(--d-space-3);
+    gap: 4px;
     &::-webkit-scrollbar { display: none; }
   }
 
@@ -67,7 +73,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 50px;
+    min-width: 48px;
 
     .wa-member-avatar-wrapper {
       position: relative;
@@ -165,6 +171,24 @@
       }
     }
   }
+}
+
+// Photo de l'auteur à gauche des messages reçus (discussions à 3 ou plus)
+.wa-message-row.wa-with-avatar {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.wa-sender-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+
+  // Messages suivants du même auteur : place gardée pour l'alignement
+  &--hidden { visibility: hidden; }
 }
 
 // ── Bubbles ───────────────────────────────────────────────────────────────────
