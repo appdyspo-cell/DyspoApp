@@ -346,6 +346,11 @@ export class FriendsSelectorComponent implements OnInit, OnDestroy {
     return first.includes(term) || last.includes(term);
   }
 
+  /** Catégorie affichée seulement si au moins un ami correspond à la recherche */
+  hasSearchResults(list: CheckedFriends[]): boolean {
+    return list.some((cf) => this.matchesSearch(cf));
+  }
+
   groupFriendsByDyspo() {
     this.dispalyByDyspo = !this.dispalyByDyspo;
   }

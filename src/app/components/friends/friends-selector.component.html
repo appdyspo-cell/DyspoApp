@@ -132,7 +132,7 @@ Dyspo With Kids
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoWithKids.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoWithKids)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -155,7 +155,7 @@ Dyspo With Kids
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoWithKids.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoWithKids)"
     >
       <ion-col
         *ngFor="
@@ -212,7 +212,7 @@ Dyspo
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspo)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -235,7 +235,7 @@ Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspo)"
     >
       <ion-col
         *ngFor="let checkedFriendDyspo of checkedFriendsDyspo; let i = index"
@@ -283,7 +283,7 @@ No Dyspo
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsNoDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsNoDyspo)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -306,7 +306,7 @@ No Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsNoDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsNoDyspo)"
     >
       <ion-col
         *ngFor="
@@ -357,7 +357,7 @@ No Dyspo
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoUndefined.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoUndefined)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -382,7 +382,7 @@ No Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoUndefined.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoUndefined)"
     >
       <ion-col
         *ngFor="
