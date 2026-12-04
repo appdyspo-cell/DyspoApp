@@ -13,14 +13,14 @@
           <button class="ev-icon-btn" (click)="close()">
             <ion-icon name="close-outline"></ion-icon>
           </button>
-          <!-- Menu ⋯ uniquement sur mes événements -->
+          <!-- Badge type, centré entre la croix et le menu -->
+          <div class="ev-type-pill">{{ eventTypeLabel }}</div>
+          <!-- Menu ⋯ uniquement sur mes événements (sinon place vide pour garder le badge centré) -->
           <button *ngIf="!isInvitation" class="ev-icon-btn" (click)="openPopoverMenu($event)">
             <ion-icon name="ellipsis-vertical-outline"></ion-icon>
           </button>
+          <span *ngIf="isInvitation" class="ev-icon-spacer"></span>
         </div>
-
-        <!-- Badge type -->
-        <div class="ev-type-pill">{{ eventTypeLabel }}</div>
 
         <!-- Admin row (multi) -->
         <div class="ev-admin-row" *ngIf="isMulti">

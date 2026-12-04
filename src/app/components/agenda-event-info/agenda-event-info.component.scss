@@ -70,7 +70,7 @@
 // ── ② En-tête teinté ─────────────────────────────────────────────────────────
 .ev-header {
   background: var(--ev-light);
-  padding: 10px 14px 16px;
+  padding: 10px 14px 14px;
   padding-top: calc(var(--ion-safe-area-top, env(safe-area-inset-top, 0px)) + 10px);
 }
 
@@ -78,7 +78,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ev-icon-spacer {
+  width: 36px;
+  flex-shrink: 0;
 }
 
 .ev-icon-btn {
@@ -114,14 +120,17 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .05em;
-  margin-bottom: 12px;
+  max-width: calc(100% - 88px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // Ligne admin
 .ev-admin-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .ev-admin-avatar {
