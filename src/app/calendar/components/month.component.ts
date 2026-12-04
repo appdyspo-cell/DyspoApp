@@ -24,6 +24,11 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { UserDyspoStatus } from 'src/app/models/models';
 import { UserService } from 'src/app/services/user.service';
 
+export interface BrushChange {
+  day: CalendarDay;
+  previous: UserDyspoStatus;
+}
+
 export const MONTH_VALUE_ACCESSOR: any = {
   provide: NG_VALUE_ACCESSOR,
   useExisting: forwardRef(() => MonthComponent),
@@ -178,9 +183,18 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
   public eventDates: Set<string> = new Set();
   @Input()
   public commonEventDates: Set<string> = new Set();
+  /**
+   * Mode « pinceau » (remplissage des dispos) : statut appliqué aux jours touchés
+   * ou balayés. null = comportement historique (cycle des statuts au toucher).
+   */
+  @Input()
+  public brush: UserDyspoStatus | null = null;
 
   @Output()
   public longPressDay = new EventEmitter<CalendarDay>();
+  /** Jours modifiés par le pinceau (fin d'un toucher ou d'un glisser), avec leur ancien statut */
+  @Output()
+  public painted = new EventEmitter<BrushChange[]>();
   @Output()
   // eslint-disable-next-line @angular-eslint/no-output-native
   public change: EventEmitter<CalendarDay[]> = new EventEmitter();
@@ -213,6 +227,10 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
 
   _selectedPanDays: CalendarDay[] = [];
   userDyspoStatus = UserDyspoStatus;
+
+  /** Glisser au pinceau en cours : statut d'origine des jours colorés pendant le geste */
+  private _brushOriginals = new Map<number, UserDyspoStatus>();
+  private _brushStartIndex = -1;
 
   get _isRange(): boolean {
     return this.pickMode === pickModes.RANGE;
@@ -255,6 +273,10 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
       console.log('Read Only Mode');
       return;
     }
+    if (this.brush) {
+      this.finishBrushGesture();
+      return;
+    }
     // Un geste rapide (swipe de navigation) déclenche aussi panend — on l'ignore
     // pour éviter d'afficher la feuille de sélection de statut par erreur.
     if (Math.abs(ev.velocityX) > 0.3) {
@@ -273,6 +295,8 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
   }
 
   onSwipeLeft(ev: any) {
+    // Pinceau : un glisser sur plusieurs jours colorie, il ne change pas de mois
+    if (this.brush && this.finishBrushGesture(true) > 1) return;
     // Le swipe de navigation prend toujours la priorité sur la sélection multi-jours.
     // On efface la sélection en cours (créée par panmove) pour ne pas la confondre
     // avec un glissement intentionnel de sélection de jours.
@@ -283,6 +307,8 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
   }
 
   onSwipeRight(ev: any) {
+    // Pinceau : un glisser sur plusieurs jours colorie, il ne change pas de mois
+    if (this.brush && this.finishBrushGesture(true) > 1) return;
     this.startDayIndex = -1;
     this._selectedPanDays = [];
     Haptics.impact({ style: ImpactStyle.Light });
@@ -296,6 +322,11 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
       return;
     }
     const targetElement = document.elementFromPoint(ev.center.x, ev.center.y);
+
+    if (this.brush) {
+      this.brushMove(targetElement);
+      return;
+    }
 
     if (targetElement && targetElement.classList.contains('p-day')) {
       // L'élément Ionic survolé a été trouvé
@@ -528,6 +559,17 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
       return;
     }
 
+    if (this.brush) {
+      if (item.userDyspo !== this.brush) {
+        const previous = item.userDyspo ?? UserDyspoStatus.UNDEFINED;
+        item.userDyspo = this.brush;
+        Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        this.painted.emit([{ day: item, previous }]);
+        this.ref.detectChanges();
+      }
+      return;
+    }
+
     // // Handle double tap
     // const currentTime = new Date().getTime();
     // const tapDelay = 300; // Délai en millisecondes pour considérer le double tap
@@ -642,6 +684,69 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
     console.log('pan ', ev);
     //console.log(day);
     console.log(ev.target);
+  }
+
+  /** Glisser au pinceau : colorie en direct tous les jours entre le début du geste et le doigt */
+  private brushMove(targetElement: Element | null) {
+    if (!targetElement || !targetElement.classList.contains('p-day')) return;
+    const target = this.getCalendarDayFromId(targetElement.id);
+    if (!target) return;
+
+    if (this._brushStartIndex < 0) this._brushStartIndex = target.index;
+    const from = Math.min(this._brushStartIndex, target.index);
+    const to = Math.max(this._brushStartIndex, target.index);
+
+    let changed = false;
+    this.month.days.forEach((day: CalendarDay, i: number) => {
+      if (!day) return;
+      const inRange = i >= from && i <= to;
+      if (inRange) {
+        if (!this._brushOriginals.has(day.time)) {
+          this._brushOriginals.set(day.time, day.userDyspo ?? UserDyspoStatus.UNDEFINED);
+        }
+        if (day.userDyspo !== this.brush) {
+          day.userDyspo = this.brush!;
+          changed = true;
+        }
+      } else if (this._brushOriginals.has(day.time)) {
+        // Le doigt est revenu en arrière : le jour reprend son statut d'origine
+        day.userDyspo = this._brushOriginals.get(day.time)!;
+        this._brushOriginals.delete(day.time);
+        changed = true;
+      }
+    });
+    if (changed) {
+      Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+      this.ref.detectChanges();
+    }
+  }
+
+  /**
+   * Termine le glisser au pinceau et émet les jours réellement modifiés.
+   * Retourne le nombre de jours couverts par le geste (0 si aucun geste en cours).
+   */
+  private finishBrushGesture(fromSwipe = false): number {
+    const covered = this._brushOriginals.size;
+    if (covered === 0) {
+      this._brushStartIndex = -1;
+      return 0;
+    }
+    const changes: BrushChange[] = [];
+    this._brushOriginals.forEach((previous, time) => {
+      const day = this.month.days.find((d: CalendarDay) => d && d.time === time);
+      if (day && previous !== day.userDyspo) changes.push({ day, previous });
+    });
+    this._brushOriginals.clear();
+    this._brushStartIndex = -1;
+    if (fromSwipe && covered === 1 && changes.length) {
+      // Swipe de navigation qui a commencé sur un jour : on annule ce coloriage
+      changes.forEach((c) => (c.day.userDyspo = c.previous));
+      this.ref.detectChanges();
+      return 1;
+    }
+    if (changes.length) this.painted.emit(changes);
+    this.ref.detectChanges();
+    return covered;
   }
 
   getCalendarDayFromId(id: string): any {

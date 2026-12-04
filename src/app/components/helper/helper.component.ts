@@ -61,7 +61,7 @@ const HELPER_CONTENTS: Record<ShowHelper, HelperContent> = {
       {
         icon: 'create-outline',
         title: 'Modifier vos disponibilités',
-        description: 'Activez le toggle « Modifier » en haut à droite.\n1 appui → Dyspo\n2 appuis → Dyspo avec kid(s)\n3 appuis → Pas dyspo\n4 appuis → réinitialisé\nTouchez plusieurs jours d\'affilée puis appuyez sur « Sauvegarder ».',
+        description: 'Appuyez sur « Remplir mes dispos » en haut à droite.\nChoisissez une couleur en bas (Dyspo, Kid(s), Pas dyspo ou Effacer), puis touchez un jour ou glissez le doigt sur plusieurs jours.\nTout est enregistré automatiquement. « Plus » propose des raccourcis (semaine, week-ends, planning de garde).',
       },
       {
         icon: 'chatbubbles-outline',

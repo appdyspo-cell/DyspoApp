@@ -78,10 +78,19 @@
       <div 
         class="wa-message-row" 
         [ngClass]="msg.sender === my_uid ? 'wa-sent' : 'wa-received'"
+        [class.wa-with-avatar]="isGroupChat && msg.sender !== my_uid"
         *ngIf="!msg.is_deleted && !msg.deleted_by?.includes(my_uid)"
         (click)="handleMessageClick(msg)"
         id="{{msg.uid}}"
       >
+        <!-- Photo de l'auteur (discussions à 3 ou plus), sur le 1er message d'une série -->
+        <img
+          *ngIf="isGroupChat && msg.sender !== my_uid"
+          class="wa-sender-avatar"
+          [class.wa-sender-avatar--hidden]="!isFirstOfSeries(i)"
+          [src]="member_infos_obj[msg.sender]?.avatarPath || defaultAvatar"
+          (error)="$any($event.target).src = defaultAvatar"
+        />
         <div class="wa-bubble-wrapper" [ngClass]="{'wa-selected': msgSelected === msg}">
           
           <!-- Triangle (Tail) -->

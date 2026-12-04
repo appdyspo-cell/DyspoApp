@@ -27,6 +27,8 @@ import { AgendaService } from 'src/app/services/agenda.service';
 import { UtilsService } from 'src/app/services/utils.service';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { UserDyspoStatus } from 'src/app/models/models';
+import { BrushChange } from './month.component';
 
 export const ION_CAL_VALUE_ACCESSOR: Provider = {
   provide: NG_VALUE_ACCESSOR,
@@ -112,6 +114,8 @@ interface CompatibleIcons {
           [filterDyspo]="filterDyspo"
           [eventDates]="eventDates"
           [commonEventDates]="commonEventDates"
+          [brush]="brush"
+          (painted)="painted.emit($event)"
           (change)="onChanged($event)"
           (select)="select.emit($event)"
           (selectStart)="selectStart.emit($event)"
@@ -195,6 +199,11 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
   public eventDates: Set<string> = new Set();
   @Input()
   public commonEventDates: Set<string> = new Set();
+  /** Mode pinceau : voir MonthComponent.brush */
+  @Input()
+  public brush: UserDyspoStatus | null = null;
+  @Output()
+  public painted = new EventEmitter<BrushChange[]>();
   @Output()
   // eslint-disable-next-line @angular-eslint/no-output-native
   public change: EventEmitter<CalendarComponentPayloadTypes> =

@@ -10,6 +10,11 @@
   padding-bottom: var(--tab-bar-inset);
   box-shadow: 0 -1px 0 var(--d-surface-3), 0 -4px 16px rgba(26, 29, 35, 0.06);
   border-top: none;
+  // iOS : Ionic pose « contain: strict » sur la barre ; pendant l'animation de retour
+  // d'une page (ex. discussion), WebKit peut ne la peindre qu'à la fin → délai visible.
+  // Calque dédié et sans containment pour qu'elle s'affiche dès le début du retour.
+  contain: none;
+  transform: translateZ(0);
 }
 
 // iOS : le home indicator peut chevaucher une partie de l'inset (34px) sans gêner,

@@ -44,7 +44,7 @@
   <ion-grid>
     <ion-row class="ion-align-items-center">
       <ng-container *ngFor="let checkedFriend of checkedFriends; let i = index">
-        <ion-col *ngIf="matchesSearch(checkedFriend)" size="3" size-md="2" size-lg="1">
+        <ion-col *ngIf="matchesSearch(checkedFriend)" [style.order]="sectionOrder(checkedFriend.dyspo)" size="3" size-md="2" size-lg="1">
           <div
             style="width: 100%; display: flex; justify-content: center"
             [ngClass]="{ 'friend-is-disabled': checkedFriend.disable }"
@@ -125,13 +125,14 @@
   class="ion-no-margin"
   style="width: 100%; max-height: 500px; overflow: scroll"
 >
-  <ion-grid>
+  <ion-grid class="dyspo-sections">
+    <div class="dyspo-section" [style.order]="sectionOrder(UserDyspoStatus.DYSPOWITHKIDS)">
     <!--
 Dyspo With Kids
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoWithKids.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoWithKids)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -154,7 +155,7 @@ Dyspo With Kids
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoWithKids.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoWithKids)"
     >
       <ion-col
         *ngFor="
@@ -203,13 +204,15 @@ Dyspo With Kids
         </div>
       </ion-col>
     </ion-row>
+    </div>
 
+    <div class="dyspo-section" [style.order]="sectionOrder(UserDyspoStatus.DYSPO)">
     <!--
 Dyspo
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspo)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -232,7 +235,7 @@ Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspo)"
     >
       <ion-col
         *ngFor="let checkedFriendDyspo of checkedFriendsDyspo; let i = index"
@@ -273,12 +276,14 @@ Dyspo
         </div>
       </ion-col>
     </ion-row>
+    </div>
+    <div class="dyspo-section" [style.order]="sectionOrder(UserDyspoStatus.NODYSPO)">
     <!--
 No Dyspo
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsNoDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsNoDyspo)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -301,7 +306,7 @@ No Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsNoDyspo.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsNoDyspo)"
     >
       <ion-col
         *ngFor="
@@ -345,12 +350,14 @@ No Dyspo
         </div>
       </ion-col>
     </ion-row>
+    </div>
+    <div class="dyspo-section" [style.order]="sectionOrder(UserDyspoStatus.UNDEFINED)">
     <!--
  Dyspo Undefined
     -->
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoUndefined.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoUndefined)"
     >
       <ion-col size="12" class="ion-no-padding">
         <div style="display: flex; align-items: center; width: 100%">
@@ -375,7 +382,7 @@ No Dyspo
     </ion-row>
     <ion-row
       class="ion-align-items-center"
-      *ngIf="checkedFriendsDyspoUndefined.length > 0"
+      *ngIf="hasSearchResults(checkedFriendsDyspoUndefined)"
     >
       <ion-col
         *ngFor="
@@ -425,6 +432,7 @@ No Dyspo
         </div>
       </ion-col>
     </ion-row>
+    </div>
   </ion-grid>
 
   <div class="chip-container">
@@ -475,9 +483,9 @@ No Dyspo
               <ion-icon name="add-circle-outline" slot="start"></ion-icon>
               Inviter le groupe
             </ion-button>
-            <button class="all-in-btn" (click)="allIn(group, $event)">
+            <ion-button size="small" fill="outline" class="all-in-btn" (click)="allIn(group, $event)">
               ✨ All in
-            </button>
+            </ion-button>
           </div>
           <ion-grid>
             <ion-row class="ion-align-items-center">

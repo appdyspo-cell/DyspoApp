@@ -21,6 +21,7 @@ import {
   FriendGroup,
   FriendStatus,
   UserDyspoStatus,
+  AgendaEventType,
 } from 'src/app/models/models';
 import { FriendSelectionType } from 'src/app/pages/agenda/create-event/create-event.page';
 import { AgendaService } from 'src/app/services/agenda.service';
@@ -212,6 +213,26 @@ export class FriendsSelectorComponent implements OnInit, OnDestroy {
     return this.checkedFriends;
   }
 
+  /**
+   * Ordre d'affichage des amis selon le type d'événement choisi :
+   * - Kid(s)         : avec enfants, dyspo, pas dyspo, non renseigné
+   * - NoKid(s)       : dyspo (sans enfants), avec enfants, pas dyspo, non renseigné
+   * - Avec ou sans   : dyspo, avec enfants, pas dyspo, non renseigné
+   */
+  sectionOrder(status?: UserDyspoStatus): number {
+    const kidsFirst = this.agendaEvent?.type === AgendaEventType.KIDS;
+    switch (status) {
+      case UserDyspoStatus.DYSPOWITHKIDS:
+        return kidsFirst ? 1 : 2;
+      case UserDyspoStatus.DYSPO:
+        return kidsFirst ? 2 : 1;
+      case UserDyspoStatus.NODYSPO:
+        return 3;
+      default:
+        return 4;
+    }
+  }
+
   segmentChanged(ev: any) {
     ev.stopPropagation();
   }
@@ -323,6 +344,11 @@ export class FriendsSelectorComponent implements OnInit, OnDestroy {
     const first = cf.friend.userData?.firstname?.toLowerCase() ?? '';
     const last = cf.friend.userData?.lastname?.toLowerCase() ?? '';
     return first.includes(term) || last.includes(term);
+  }
+
+  /** Catégorie affichée seulement si au moins un ami correspond à la recherche */
+  hasSearchResults(list: CheckedFriends[]): boolean {
+    return list.some((cf) => this.matchesSearch(cf));
   }
 
   groupFriendsByDyspo() {

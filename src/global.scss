@@ -878,3 +878,12 @@ ion-app[dir="rtl"] {
     white-space: nowrap;
   }
 }
+
+// Toast « Enregistré » du remplissage des dispos (calendrier)
+.dyspo-saved-toast {
+  --background: #1f2328;
+  --color: #fff;
+  --button-color: var(--d-dyspo);
+  --border-radius: 12px;
+  font-weight: 600;
+}

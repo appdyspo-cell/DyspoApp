@@ -171,24 +171,20 @@ ion-item:last-child {
     flex: 1;
   }
 
-  .all-in-btn {
-    flex: 1;
+  // All in : même taille et même forme que « Inviter le groupe », en vert
+  ion-button.all-in-btn {
+    --background: var(--d-dyspo, #4caf50);
+    --background-activated: var(--d-dyspo, #4caf50);
+    --border-color: var(--d-dyspo, #4caf50);
+    --color: #fff;
+    font-weight: 700;
   }
 }
 
-.all-in-btn {
-  background: var(--d-dyspo, #4caf50);
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  padding: 5px 12px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.12s ease, transform 0.1s ease;
-  &:active { opacity: 0.75; transform: scale(0.94); }
+// Légende Kids / Dyspo / Pas Dyspo centrée sous les amis
+.chip-container {
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 // ── Bouton Inviter par SMS ────────────────────────────────────────────────────
@@ -203,4 +199,27 @@ ion-item:last-child {
   --color-hover: var(--ion-color-tertiary-shade);
   --border-style: solid;
   font-weight: 600;
+}
+
+// Sections triées selon le type d'événement (voir sectionOrder())
+.dyspo-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+// Espace entre catégories, même quand une recherche n'y laisse aucun ami
+// (:empty ignore les commentaires laissés par Angular pour les *ngIf masqués)
+.dyspo-section:not(:empty) {
+  margin-bottom: 12px;
+}
+
+// Amis sans photo : le picto par défaut (user.jpg, fond blanc) passe sur fond gris
+// léger, sinon la coche blanche de sélection est invisible.
+ion-thumbnail img[src*="user.jpg"] {
+  filter: brightness(0.9);
+}
+
+// Voile sous la coche : visible sur toutes les photos, claires comme sombres
+.thumbnail-checked {
+  background-color: rgba(0, 0, 0, 0.35);
 }
