@@ -6,13 +6,14 @@
         <ion-button class="btn-help" (click)="openHelp()">
           <ion-icon slot="icon-only" name="help-circle-outline"></ion-icon>
         </ion-button>
-        <ion-toggle
-          labelPlacement="start"
-          color="primary"
-          [enableOnOffLabels]="true"
-          (ionChange)="onChangeMode($event)"
-          >Modifier</ion-toggle
-        >
+        <ion-button *ngIf="!isEditMode" class="btn-fill-dyspos" fill="solid" (click)="enterEditMode()">
+          <ion-icon name="create-outline" slot="start"></ion-icon>
+          Remplir mes dispos
+        </ion-button>
+        <ion-button *ngIf="isEditMode" class="btn-fill-dyspos btn-fill-dyspos--done" fill="solid" (click)="exitEditMode()">
+          <ion-icon name="checkmark" slot="start"></ion-icon>
+          Terminé
+        </ion-button>
       </ion-buttons>
     </ng-container>
     <ng-container *ngIf="isFriendMode">
@@ -40,6 +41,11 @@
 </ion-header>
 
 <ion-content class="bg_color">
+  <!-- Mode remplissage : consigne -->
+  <div class="edit-banner" *ngIf="isEditMode">
+    <ion-icon name="color-palette-outline"></ion-icon>
+    <span>Choisissez une couleur en bas, puis touchez ou glissez sur les jours</span>
+  </div>
   <div class="friend-mode-banner" *ngIf="isFriendMode">
     <ion-icon name="eye-outline"></ion-icon>
     <span>Vous consultez le calendrier de {{ agendaFriend?.userData?.firstname }}</span>
@@ -109,7 +115,21 @@
     [filterDyspo]="activeFilter"
     [eventDates]="calendarEventDates"
     [commonEventDates]="calendarCommonEventDates"
+    [brush]="isEditMode ? brush : null"
+    (painted)="onPainted($event)"
   ></ion-calendar>
+
+  <!-- Astuce, la première fois seulement -->
+  <div class="brush-hint" *ngIf="isEditMode && showBrushHint">
+    <div class="brush-hint-anim" aria-hidden="true">
+      <span class="brush-hint-day"></span><span class="brush-hint-day"></span><span class="brush-hint-day"></span>
+      <ion-icon name="hand-left-outline" class="brush-hint-finger"></ion-icon>
+    </div>
+    <span class="brush-hint-text">Astuce : glissez le doigt sur plusieurs jours pour les colorier d'un coup</span>
+    <button class="brush-hint-close" (click)="dismissBrushHint()" aria-label="Fermer l'astuce">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
   <div *ngIf="agendaMode === agendaModes.READONLY" style="padding-top: 5px">
     <!-- <ion-toolbar style="padding: 0px 6px; --background: transparent"> -->
     <div
@@ -236,30 +256,25 @@
     </button>
   </div>
 
-  <div
-    *ngIf="agendaMode === agendaModes.EDIT"
-    class="ion-padding ion-text-center d-flex"
-    style="flex-direction: column"
-  >
-    <ion-text> Vous êtes en mode modification </ion-text>
-    <ion-button
-      *ngIf="agendaSvc.isModified"
-      (click)="saveAgenda()"
-      mode="ios"
-      class="dyspo-button btn-agenda-edit"
-    >
-      Sauvegarder mon agenda
-      <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-    </ion-button>
-
-    <ion-button
-      *ngIf="agendaSvc.isModified"
-      mode="ios"
-      class="dyspo-button btn-agenda-edit"
-      (click)="cancelAgenda()"
-    >
-      Annuler
-      <ion-icon name="close-circle-outline" slot="start"></ion-icon>
-    </ion-button>
-  </div>
 </ion-content>
+
+<!-- Mode remplissage : choix de la couleur (pinceau) -->
+<ion-footer *ngIf="isEditMode" class="brush-footer ion-no-border" id="brush-bar">
+  <div class="brush-bar">
+    <button class="brush-btn" [class.brush-btn--on]="brush === UserDyspoStatus.DYSPO" (click)="selectBrush(UserDyspoStatus.DYSPO)">
+      <span class="brush-dot brush-dot--dyspo"></span>Dyspo
+    </button>
+    <button *ngIf="my_info?.with_kids" class="brush-btn" [class.brush-btn--on]="brush === UserDyspoStatus.DYSPOWITHKIDS" (click)="selectBrush(UserDyspoStatus.DYSPOWITHKIDS)">
+      <span class="brush-dot brush-dot--kids"></span>Kid(s)
+    </button>
+    <button class="brush-btn" [class.brush-btn--on]="brush === UserDyspoStatus.NODYSPO" (click)="selectBrush(UserDyspoStatus.NODYSPO)">
+      <span class="brush-dot brush-dot--nodyspo"></span>Pas dyspo
+    </button>
+    <button class="brush-btn" [class.brush-btn--on]="brush === UserDyspoStatus.UNDEFINED" (click)="selectBrush(UserDyspoStatus.UNDEFINED)">
+      <span class="brush-dot brush-dot--erase"></span>Effacer
+    </button>
+    <button class="brush-btn brush-btn--more" (click)="openBrushShortcuts()">
+      <ion-icon name="ellipsis-horizontal"></ion-icon>Plus
+    </button>
+  </div>
+</ion-footer>

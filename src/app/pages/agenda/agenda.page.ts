@@ -4,6 +4,7 @@ import {
   ActionSheetController,
   ModalController,
   NavController,
+  ToastController,
 } from '@ionic/angular';
 import {
   addHours,
@@ -16,9 +17,14 @@ import {
   isSameDay,
   parseISO,
   setHours,
+  addDays,
+  startOfWeek,
+  isSameMonth,
 } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { Observable, Subscription } from 'rxjs';
 import {
+  BrushChange,
   CalendarComponentOptions,
   CalendarDay,
   CalendarMonth,
@@ -43,6 +49,14 @@ import { AgendaEventInfoComponent } from 'src/app/components/agenda-event-info/a
 import { UserService } from 'src/app/services/user.service';
 import { Preferences } from '@capacitor/preferences';
 import { HelperComponent } from 'src/app/components/helper/helper.component';
+
+const BRUSH_HINT_KEY = 'DYSPO_BRUSH_HINT';
+
+interface DyspoChange {
+  time: number;
+  previous: UserDyspoStatus;
+  next: UserDyspoStatus;
+}
 
 export enum AgendaMode {
   SELECT,
@@ -92,6 +106,16 @@ export class AgendaPage implements AfterViewInit {
   selectedDateMs: number | undefined;
 
   agendaModes = AgendaMode;
+  UserDyspoStatus = UserDyspoStatus;
+
+  // ── Remplissage des dispos (mode pinceau) ──
+  /** Couleur appliquée aux jours touchés ou balayés */
+  brush: UserDyspoStatus = UserDyspoStatus.DYSPO;
+  /** Astuce « glissez le doigt » affichée la première fois seulement */
+  showBrushHint = false;
+  private lastPaintedTime: number | null = null;
+  private savedToast?: HTMLIonToastElement;
+
   calendarMonthData!: CalendarMonth;
   originalCalendarMonthData!: CalendarMonth;
   isModified = false;
@@ -117,7 +141,8 @@ export class AgendaPage implements AfterViewInit {
     private router: Router,
     public userSvc: UserService,
     private cdr: ChangeDetectorRef,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private toastCtrl: ToastController
   ) {
     this.userSubscription = this.userSvc.appUserInfoObs$.subscribe((user) => {
       this.my_info = user;
@@ -245,12 +270,209 @@ export class AgendaPage implements AfterViewInit {
     }
   }
 
-  onChangeMode(ev: any) {
-    if (ev.detail.checked) {
-      this.agendaMode = AgendaMode.EDIT;
-    } else {
-      this.agendaMode = AgendaMode.READONLY;
+  // ── Remplissage des dispos ──────────────────────────────────────────────────
+
+  get isEditMode(): boolean {
+    return this.agendaMode === AgendaMode.EDIT;
+  }
+
+  async enterEditMode() {
+    this.agendaMode = AgendaMode.EDIT;
+    this.brush = UserDyspoStatus.DYSPO;
+    this.lastPaintedTime = null;
+    const { value } = await Preferences.get({ key: BRUSH_HINT_KEY });
+    this.showBrushHint = !value;
+    this.cdr.detectChanges();
+  }
+
+  exitEditMode() {
+    this.agendaMode = AgendaMode.READONLY;
+    this.showBrushHint = false;
+    this.savedToast?.dismiss();
+  }
+
+  selectBrush(status: UserDyspoStatus) {
+    this.brush = status;
+  }
+
+  async dismissBrushHint() {
+    this.showBrushHint = false;
+    await Preferences.set({ key: BRUSH_HINT_KEY, value: 'SHOWN' });
+  }
+
+  /** Jours coloriés au pinceau (toucher ou glisser) → enregistrés tout de suite */
+  onPainted(changes: BrushChange[]) {
+    if (!changes.length) return;
+    this.lastPaintedTime = changes[changes.length - 1].day.time;
+    this.applyDyspoChanges(
+      changes.map((c) => ({
+        time: c.day.time,
+        previous: c.previous,
+        next: c.day.userDyspo ?? UserDyspoStatus.UNDEFINED,
+      }))
+    );
+    // L'astuce disparaît une fois le glisser sur plusieurs jours essayé
+    if (this.showBrushHint && changes.length > 1) this.dismissBrushHint();
+  }
+
+  /** Applique des statuts (affichage + Firestore) et propose « Annuler » */
+  private applyDyspoChanges(changes: DyspoChange[], withUndo = true) {
+    const effective = changes.filter((c) => c.previous !== c.next);
+    if (!effective.length) return;
+    this.setDisplayedDyspos(effective);
+    this.agendaSvc.saveDyspos(
+      effective.map((c) => ({
+        time: c.time,
+        userDyspo: c.next,
+        month: getMonth(c.time),
+        year: getYear(c.time),
+        day: getDate(c.time),
+      }))
+    );
+    if (withUndo) this.showSavedToast(effective);
+  }
+
+  private setDisplayedDyspos(changes: DyspoChange[]) {
+    if (!this.calendarMonthData) return;
+    this.calendarMonthData.days.forEach((day) => {
+      const change = changes.find((c) => isSameDay(c.time, day.time));
+      if (change) day.userDyspo = change.next;
+    });
+    this.cdr.detectChanges();
+  }
+
+  private async showSavedToast(changes: DyspoChange[]) {
+    await this.savedToast?.dismiss();
+    const toast = await this.toastCtrl.create({
+      message: changes.length > 1 ? `${changes.length} jours enregistrés` : 'Enregistré',
+      icon: 'checkmark-circle-outline',
+      duration: 4000,
+      position: 'bottom',
+      positionAnchor: 'brush-bar',
+      cssClass: 'dyspo-saved-toast',
+      buttons: [
+        {
+          text: 'Annuler',
+          handler: () => {
+            this.applyDyspoChanges(
+              changes.map((c) => ({ time: c.time, previous: c.next, next: c.previous })),
+              false
+            );
+          },
+        },
+      ],
+    });
+    this.savedToast = toast;
+    await toast.present();
+  }
+
+  /** Statut actuel d'un jour (affiché en priorité, sinon données chargées) */
+  private currentDyspo(time: number): UserDyspoStatus {
+    const shown = this.calendarMonthData?.days.find(
+      (d) => isSameDay(d.time, time) && !d.isLastMonth && !d.isNextMonth
+    );
+    if (shown?.userDyspo) return shown.userDyspo;
+    const stored = this.agendaDyspos.find((d) => isSameDay(d.time, time));
+    return stored?.userDyspo ?? UserDyspoStatus.UNDEFINED;
+  }
+
+  /** Jours du mois affiché (sans les jours grisés des mois voisins) */
+  private displayedMonthDays(): CalendarDay[] {
+    return (this.calendarMonthData?.days || []).filter(
+      (d) => d && !d.isLastMonth && !d.isNextMonth
+    );
+  }
+
+  /** Lundi de la semaine de référence : dernier jour colorié, sinon aujourd'hui, sinon début du mois */
+  private referenceMonday(): Date {
+    const monthStart = new Date(this.calendarMonthData.original.time);
+    let ref = monthStart;
+    if (this.lastPaintedTime && isSameMonth(this.lastPaintedTime, monthStart)) {
+      ref = new Date(this.lastPaintedTime);
+    } else if (isSameMonth(new Date(), monthStart)) {
+      ref = new Date();
     }
+    const monday = startOfWeek(ref, { weekStartsOn: 1 });
+    monday.setHours(0, 0, 0, 0);
+    return monday;
+  }
+
+  private brushLabel(status: UserDyspoStatus): string {
+    switch (status) {
+      case UserDyspoStatus.DYSPO: return 'Dyspo';
+      case UserDyspoStatus.DYSPOWITHKIDS: return 'Kid(s)';
+      case UserDyspoStatus.NODYSPO: return 'Pas dyspo';
+      default: return 'Effacer';
+    }
+  }
+
+  /** Raccourcis de remplissage (bouton « Plus ») */
+  async openBrushShortcuts() {
+    if (!this.calendarMonthData) return;
+    const monday = this.referenceMonday();
+    const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monday, i).getTime());
+    const monthName = format(this.calendarMonthData.original.time, 'MMMM', { locale: fr });
+    const brush = this.brush;
+    const toChanges = (times: number[], status: (t: number) => UserDyspoStatus) =>
+      times.map((t) => ({ time: t, previous: this.currentDyspo(t), next: status(t) }));
+
+    const buttons: any[] = [
+      {
+        text: `Toute la semaine du ${format(monday, 'd MMMM', { locale: fr })}`,
+        icon: 'calendar-outline',
+        handler: () => this.applyDyspoChanges(toChanges(weekDays, () => brush)),
+      },
+      {
+        text: `Tous les week-ends de ${monthName}`,
+        icon: 'sunny-outline',
+        handler: () => {
+          const weekends = this.displayedMonthDays()
+            .filter((d) => [0, 6].includes(new Date(d.time).getDay()))
+            .map((d) => d.time);
+          this.applyDyspoChanges(toChanges(weekends, () => brush));
+        },
+      },
+      {
+        text: 'Recopier la semaine précédente',
+        icon: 'copy-outline',
+        handler: () =>
+          this.applyDyspoChanges(
+            toChanges(weekDays, (t) => this.currentDyspo(addDays(t, -7).getTime()))
+          ),
+      },
+    ];
+
+    const schedule = this.my_info?.custody_schedule;
+    const refMondayMs = this.my_info?.dyspo_ref_monday_ms;
+    if (this.my_info?.with_kids && schedule?.length === 14 && refMondayMs) {
+      buttons.push({
+        text: `Appliquer mon planning de garde à ${monthName}`,
+        icon: 'people-outline',
+        handler: () => {
+          const times = this.displayedMonthDays().map((d) => d.time);
+          this.applyDyspoChanges(
+            toChanges(times, (t) => {
+              const diff = Math.round((t - refMondayMs) / 86400000);
+              return schedule[((diff % 14) + 14) % 14]
+                ? UserDyspoStatus.DYSPOWITHKIDS
+                : UserDyspoStatus.DYSPO;
+            })
+          );
+        },
+      });
+    }
+    buttons.push({ text: 'Fermer', role: 'cancel' });
+
+    const sheet = await this.actionSheetCtrl.create({
+      header: `Remplir en « ${this.brushLabel(brush)} »`,
+      cssClass: 'dyspo-sheet',
+      buttons,
+    });
+    await sheet.present();
+  }
+
+  ionViewWillLeave() {
+    this.savedToast?.dismiss();
   }
 
   async ngAfterViewInit() {
@@ -595,57 +817,6 @@ export class AgendaPage implements AfterViewInit {
     console.log(data);
     if (role === 'confirm') {
     }
-  }
-
-  saveAgenda() {
-    console.log('Save ', this.calendarMonthData);
-
-    const agendaDyspoItems: AgendaDyspoItem[] = [];
-
-    this.calendarMonthData.days.forEach((day) => {
-      if (
-        day.userDyspo === UserDyspoStatus.DYSPO ||
-        day.userDyspo === UserDyspoStatus.DYSPOWITHKIDS ||
-        day.userDyspo === UserDyspoStatus.NODYSPO ||
-        day.userDyspo === UserDyspoStatus.UNDEFINED
-      )
-        agendaDyspoItems.push({
-          time: day.time,
-          userDyspo: day.userDyspo,
-          month: getMonth(day.time),
-          year: getYear(day.time),
-          day: getDate(day.time),
-        });
-    });
-
-    console.log(agendaDyspoItems);
-
-    this.agendaSvc.saveDyspos(agendaDyspoItems);
-    this.agendaSvc.isModified = false;
-  }
-
-  cancelAgenda() {
-    // this.originalCalendarMonthData.days.forEach((origDay) => {
-    //   let day = this.calendarMonthData.days.find((elt) => {
-    //     return elt.time === origDay.time;
-    //   });
-    //   if (day) {
-    //     // Copy all props ?
-    //     day.userDyspo = origDay.userDyspo;
-    //   }
-    // });
-
-    this.originalCalendarMonthData.days.forEach((origDay) => {
-      let day = this.calendarMonthData.days.find((elt) => {
-        return elt.time === origDay.time;
-      });
-      if (day) {
-        // Copy all props ?
-        day.userDyspo = UserDyspoStatus.UNDEFINED;
-      }
-    });
-    this.tagCalendarUserDyspoData();
-    this.agendaSvc.isModified = false;
   }
 
   isCommonEvent(agendaEvent: AgendaEvent): boolean {
