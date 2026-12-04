@@ -204,3 +204,9 @@ ion-item:last-child {
   --border-style: solid;
   font-weight: 600;
 }
+
+// Sections triées selon le type d'événement (voir sectionOrder())
+.dyspo-sections {
+  display: flex;
+  flex-direction: column;
+}
