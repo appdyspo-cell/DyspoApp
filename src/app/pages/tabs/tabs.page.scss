@@ -5,8 +5,8 @@
   --border: none;
   // Zone basse réservée à la barre système (home indicator iOS / navigation Android)
   --tab-bar-inset: env(safe-area-inset-bottom, 0px);
-  // Hauteur dynamique : 50px d'icônes + inset système
-  height: calc(50px + var(--tab-bar-inset));
+  // Hauteur dynamique : 40px d'icônes + inset système
+  height: calc(40px + var(--tab-bar-inset));
   padding-bottom: var(--tab-bar-inset);
   box-shadow: 0 -1px 0 var(--d-surface-3), 0 -4px 16px rgba(26, 29, 35, 0.06);
   border-top: none;
@@ -21,8 +21,8 @@
 .dyspo-tab-btn {
   --color:         var(--d-text-tertiary);
   --color-selected: var(--d-brand);
-  --padding-top: 5px;
-  --padding-bottom: 5px;
+  --padding-top: 3px;
+  --padding-bottom: 3px;
   flex-direction: column;
   justify-content: center;
   gap: 3px;
