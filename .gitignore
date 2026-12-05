@@ -90,3 +90,10 @@ src/environments/environment.prod.ts
 .env.*
 *.secret
 **/secrets.json
+
+# Clés de signature Android (ne jamais commiter)
+*.pepk
+*_android_key
+*.jks
+*.keystore
+*.p12

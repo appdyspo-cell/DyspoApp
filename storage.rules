@@ -15,7 +15,8 @@ service firebase.storage {
       allow write: if isAuth()
         && filename == 'avatar_' + request.auth.uid + '.jpg'
         && request.resource.size < 8 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/.*')
+        && !request.resource.contentType.matches('image/svg.*');
     }
 
     // ── Group / event avatars and event media ─────────────────────────────────
@@ -26,7 +27,8 @@ service firebase.storage {
     // file hosting by any authenticated account.
     function isValidImageUpload() {
       return request.resource.size < 8 * 1024 * 1024
-          && request.resource.contentType.matches('image/.*');
+          && request.resource.contentType.matches('image/.*')
+          && !request.resource.contentType.matches('image/svg.*');
     }
 
     match /avatarGroupsStorage/{allPaths=**} {
@@ -39,9 +41,10 @@ service firebase.storage {
       allow write: if isAuth() && isValidImageUpload();
     }
 
+    // Photos du chat : noms uniques (att_{timestamp}_{i}.jpg) → pas d'écrasement d'un fichier existant.
     match /eventsMediaStorage/{allPaths=**} {
       allow read:  if isAuth();
-      allow write: if isAuth() && isValidImageUpload();
+      allow write: if isAuth() && isValidImageUpload() && resource == null;
     }
 
     // ── Deny everything else ──────────────────────────────────────────────────

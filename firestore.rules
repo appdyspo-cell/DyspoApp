@@ -15,11 +15,27 @@ service cloud.firestore {
           || request.auth.uid in eventData.members_invited_uid;
     }
 
+    function unchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
+    }
+
     // ── Users ────────────────────────────────────────────────────────────────
     // Any authenticated user can read profiles; only the owner can write.
+    // Le champ uid doit égaler l'ID du document (les notifications filtrent dessus).
+    // status : ACTIVE à la création, puis seulement le passage à DELETED (suppression de compte).
+    // Les notes (avg_rates, nb_rates) ne sont pas modifiables par le client.
     match /users/{uid} {
       allow read:   if isAuth();
-      allow write:  if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.get('status', 'ACTIVE') == 'ACTIVE'
+        && !request.resource.data.keys().hasAny(['avg_rates', 'nb_rates']);
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && (unchanged('status') || request.resource.data.status == 'DELETED')
+        && unchanged('avg_rates')
+        && unchanged('nb_rates');
+      allow delete: if isOwner(uid);
     }
 
     // ── Agenda events ────────────────────────────────────────────────────────
@@ -27,7 +43,9 @@ service cloud.firestore {
     // Only the admin can delete it.
     match /agenda_events/{eventId} {
       allow read:   if isAuth() && isEventMember(resource.data);
-      allow create: if isAuth() && request.auth.uid == request.resource.data.admin_uid;
+      // À la création, le créateur est le seul membre ; les autres passent par members_invited_uid.
+      allow create: if isAuth() && request.auth.uid == request.resource.data.admin_uid
+        && request.resource.data.members_uid == [request.auth.uid];
       // Un membre peut modifier l'événement, mais seul l'admin actuel peut
       // changer admin_uid (transfert d'admin) — empêche l'auto-promotion.
       allow update: if isAuth() && isEventMember(resource.data)
@@ -37,7 +55,13 @@ service cloud.firestore {
 
       // Messages: same membership check, fetched from the parent event.
       match /messages_list/{msgId} {
-        allow read, write: if isAuth()
+        allow read, update, delete: if isAuth()
+          && isEventMember(
+               get(/databases/$(database)/documents/agenda_events/$(eventId)).data
+             );
+        // Un message ne peut être envoyé qu'au nom de l'utilisateur connecté.
+        allow create: if isAuth()
+          && request.resource.data.sender == request.auth.uid
           && isEventMember(
                get(/databases/$(database)/documents/agenda_events/$(eventId)).data
              );
@@ -86,8 +110,10 @@ service cloud.firestore {
     }
 
     // ── Mails (written by Cloud Functions via the app) ─────────────────────────
+    // Destinataire imposé : adresse de contact Dyspo (prod, puis staging).
     match /mails/{doc} {
-      allow create: if isAuth();
+      allow create: if isAuth()
+        && request.resource.data.to in ['appdyspo@gmail.com', 'contact@adjaotraxx.fr'];
       allow read, update, delete: if false;
     }
 
