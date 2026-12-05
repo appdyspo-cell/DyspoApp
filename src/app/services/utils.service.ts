@@ -264,7 +264,7 @@ export class UtilsService {
   }
 
   // Saisie d'un email avec validation (remplace les anciens Swal.fire input: 'email')
-  promptEmail(opts: { title: string; placeholder?: string }): Promise<string | undefined> {
+  promptEmail(opts: { title: string; placeholder?: string; value?: string }): Promise<string | undefined> {
     return new Promise<string | undefined>((resolve) => {
       this.alertCtrl
         .create({
@@ -274,6 +274,7 @@ export class UtilsService {
               name: 'email',
               type: 'email',
               placeholder: opts.placeholder || 'Entrez votre email',
+              value: opts.value || '',
             },
           ],
           buttons: [

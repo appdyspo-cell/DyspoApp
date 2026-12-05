@@ -668,26 +668,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   }
 
   async onSelectUser(user: AppUserWithEvents, $event: MouseEvent) {
-    if (user.uid === this.my_uid) {
-      const modal = await this.modalCtrl.create({
-        component: StatusPickerComponent,
-        componentProps: { hasKids: !!this.userSvc.userInfo?.with_kids },
-        cssClass: 'status-picker-modal',
-      });
-      await modal.present();
-      const { data } = await modal.onDidDismiss();
-      if (data != null) {
-        user.dyspoStatus = data as UserDyspoStatus;
-        this.agendaSvc.saveDyspos([{
-          time: this.agendaEvent.start_date_ts,
-          userDyspo: data as UserDyspoStatus,
-          month: getMonth(this.agendaEvent.start_date_ts),
-          year: getYear(this.agendaEvent.start_date_ts),
-          day: getDate(this.agendaEvent.start_date_ts),
-        }]);
-      }
-      return;
-    }
+    if (user.uid === this.my_uid) return;
 
     const modal = await this.modalCtrl.create({
       component: FriendProfileComponent,

@@ -69,6 +69,7 @@ export class LoginPage implements OnInit {
     const email = await this.utils.promptEmail({
       title: 'Mot de passe oublié',
       placeholder: 'Entrez votre email',
+      value: this.userInfo.email?.trim() || '',
     });
     if (email) {
       this.authService
