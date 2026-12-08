@@ -298,6 +298,11 @@ ion-item.past-event {
 
 // ── Remplissage des dispos (mode pinceau) ─────────────────────────────────────
 
+// Texte agrandi dans les réglages du téléphone : libellé court pour ne pas couper le titre
+:host-context(.d-large-text) .fill-label-end {
+  display: none;
+}
+
 .btn-fill-dyspos {
   --background: var(--d-brand-dark);
   --color: #fff;

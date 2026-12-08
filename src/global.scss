@@ -432,6 +432,17 @@ ion-alert {
   line-height: 1.55;
 }
 
+// Choix multiples : un bouton par ligne, dans l'ordre
+.dyspo-alert-stacked .alert-button-group {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+
+  .alert-button-inner {
+    justify-content: center;
+  }
+}
+
 // Suppression de compte : fantôme triste au-dessus du texte
 .delete-account-alert {
   .alert-head {

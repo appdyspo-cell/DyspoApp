@@ -413,6 +413,12 @@ ion-searchbar {
   padding: var(--d-space-3);
 }
 
+.place-not-found {
+  font-size: 12px;
+  color: var(--d-text-tertiary);
+  text-align: center;
+}
+
 // ── Footer fixe Enregistrer ───────────────────────────────────────────────────
 
 .save-event-footer {

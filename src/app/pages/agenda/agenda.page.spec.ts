@@ -1,17 +1,23 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AgendaPage } from './agenda.page';
 
-describe('AgendaPage', () => {
-  let component: AgendaPage;
-  let fixture: ComponentFixture<AgendaPage>;
+describe('AgendaPage — pastilles du calendrier', () => {
+  const datesOf = (event: object) => {
+    const page: AgendaPage = Object.assign(Object.create(AgendaPage.prototype), {
+      agendaEvents: [{ members_uid: ['moi'], ...event }],
+    });
+    page.buildCalendarEventDates();
+    return [...page.calendarEventDates];
+  };
 
-  beforeEach(async(() => {
-    fixture = TestBed.createComponent(AgendaPage);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  }));
+  it('marque chaque jour d’un événement long', () => {
+    expect(
+      datesOf({ ref_start_ISO: '2026-12-30T00:00:00', ref_end_ISO: '2027-01-01T23:59:59', endISO: '2027-01-01T12:00:00' })
+    ).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
+  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('affiche les anciens événements dont la fin est restée avant le début', () => {
+    expect(
+      datesOf({ ref_start_ISO: '2026-12-11T00:00:00', ref_end_ISO: '2026-12-08T23:59:59', endISO: '2026-12-11T11:57:00' })
+    ).toEqual(['2026-12-11']);
   });
 });

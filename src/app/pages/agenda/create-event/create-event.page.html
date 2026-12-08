@@ -282,6 +282,9 @@
     <div class="place-searching" *ngIf="isSearching">
       <ion-spinner name="dots"></ion-spinner>
     </div>
+    <div class="place-searching place-not-found" *ngIf="noPlaceFound">
+      Aucune suggestion : l'adresse saisie sera gardée telle quelle.
+    </div>
     <div class="place-dropdown" *ngIf="autocompletePlaces.length > 0">
       <div
         class="place-item"

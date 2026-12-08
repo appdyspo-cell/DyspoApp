@@ -29,7 +29,7 @@
 }
 
 :host .days .on-selected p {
-  font-size: 1.3em;
+  font-size: calc(20.8px / var(--d-text-scale, 1));
 }
 
 :host .p-day {
@@ -44,7 +44,7 @@
 
 :host .primary .days .today p {
   font-weight: 600;
-  font-size: 1.5em;
+  font-size: calc(24px / var(--d-text-scale, 1));
   color: #000 !important;
 }
 
@@ -862,7 +862,8 @@ ion-badge {
 
 :host button.days-btn p {
   margin: 0;
-  font-size: 1.5em;
+  // Le rond fait 36px : le chiffre garde sa taille même si le téléphone agrandit le texte
+  font-size: calc(24px / var(--d-text-scale, 1));
   color: #333;
   text-align: center;
 }

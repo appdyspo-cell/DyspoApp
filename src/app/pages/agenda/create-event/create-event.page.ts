@@ -1,7 +1,7 @@
 import { Component, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { debounceTime } from 'rxjs/operators';
 import { AlertController, ModalController, NavController, SelectChangeEventDetail } from '@ionic/angular';
 import { IonSelectCustomEvent } from '@ionic/core';
 import { Preferences } from '@capacitor/preferences';
@@ -112,6 +112,8 @@ export class CreateEventPage implements OnInit, OnDestroy {
   new_members: string[] = [];
 
   isSearching = false;
+  noPlaceFound = false;
+  private placeTimeout?: ReturnType<typeof setTimeout>;
   showStartClock = false;
   showEndClock = false;
   private searchSubject = new Subject<string>();
@@ -154,8 +156,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
     this.autocompletePlaceInput = { input: '' };
     this.autocompletePlaces = [];
     this.searchSubscription = this.searchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
+      debounceTime(300)
     ).subscribe(input => this.fetchPredictions(input));
     this.membersInfoSubscription = this.membersInfoSubject.pipe(
       debounceTime(400)
@@ -173,14 +174,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
             this.router.getCurrentNavigation()?.extras.state?.['preInvitedFriend'];
           const is_kids =
             this.router.getCurrentNavigation()?.extras.state?.['is_kids'];
-          let dateHPlus1 = setHours(
-            new Date(this.tsInputDate),
-            getHours(add(new Date(), { hours: 1 }))
-          );
-          // Après 23 h, « dans une heure » tombe le lendemain
-          if (isBefore(dateHPlus1, new Date())) {
-            dateHPlus1 = addDays(dateHPlus1, 1);
-          }
+          const dateHPlus1 = this.defaultStart(this.tsInputDate, new Date());
           const dateHPlus2 = addHours(dateHPlus1, 1);
           const start_date_day_of_year = getDayOfYear(dateHPlus1);
           const end_date_day_of_year = getDayOfYear(dateHPlus2);
@@ -414,8 +408,16 @@ export class CreateEventPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    clearTimeout(this.placeTimeout);
     this.searchSubscription?.unsubscribe();
     this.membersInfoSubscription?.unsubscribe();
+  }
+
+  /** Début proposé : le jour choisi, une heure après maintenant */
+  private defaultStart(tsInputDate: number, now: Date): Date {
+    const start = setHours(new Date(tsInputDate), getHours(addHours(now, 1)));
+    // Après 23 h, « dans une heure » tombe le lendemain
+    return isBefore(start, now) ? addDays(start, 1) : start;
   }
 
   onStartDateOnlyChanged(ev: any) {
@@ -640,31 +642,54 @@ export class CreateEventPage implements OnInit, OnDestroy {
     this.autocompletePlaceInput.input = prediction.description;
     this.agendaEvent!.place_id = prediction.place_id;
     this.agendaEvent!.place_description = prediction.description;
-    this.autocompletePlaces = [];
+    this.endPlaceSearch([], false);
   }
 
   clearAutocomplete() {
-    this.autocompletePlaces = [];
     this.autocompletePlaceInput.input = '';
     this.agendaEvent!.place_id = '';
+    this.agendaEvent!.place_description = '';
+    this.endPlaceSearch([], false);
+  }
+
+  private endPlaceSearch(
+    places: google.maps.places.AutocompletePrediction[],
+    noPlaceFound = places.length === 0
+  ) {
+    clearTimeout(this.placeTimeout);
+    this.isSearching = false;
+    this.autocompletePlaces = places;
+    this.noPlaceFound = noPlaceFound;
   }
 
   updateSearchResults() {
     const input = this.autocompletePlaceInput.input;
+    // L'adresse tapée est gardée telle quelle, sauf si une suggestion est choisie
+    this.agendaEvent!.place_id = '';
+    this.agendaEvent!.place_description = (input ?? '').trim();
     if (!input) {
-      this.autocompletePlaces = [];
+      this.endPlaceSearch([], false);
       return;
     }
     this.isSearching = true;
+    this.noPlaceFound = false;
+    // Google peut ne jamais répondre (clé refusée, réseau coupé) : on arrête d'attendre
+    clearTimeout(this.placeTimeout);
+    this.placeTimeout = setTimeout(
+      () => this.zone.run(() => this.endPlaceSearch([])),
+      5000
+    );
     this.searchSubject.next(input);
   }
 
   private fetchPredictions(input: string) {
+    // Champ vidé ou suggestion choisie entre-temps
+    if (!this.isSearching) return;
     if (!this.GoogleAutocompleteSvc) {
       if ((window as any).google?.maps?.places) {
         this.GoogleAutocompleteSvc = new google.maps.places.AutocompleteService();
       } else {
-        this.isSearching = false;
+        this.endPlaceSearch([]);
         return;
       }
     }
@@ -672,8 +697,9 @@ export class CreateEventPage implements OnInit, OnDestroy {
       { input, types: ['geocode', 'establishment'] },
       (predictions) => {
         this.zone.run(() => {
-          this.isSearching = false;
-          this.autocompletePlaces = predictions ?? [];
+          // Réponse arrivée trop tard : le champ a changé depuis
+          if (!this.isSearching || input !== this.autocompletePlaceInput.input) return;
+          this.endPlaceSearch(predictions ?? []);
         });
       }
     );

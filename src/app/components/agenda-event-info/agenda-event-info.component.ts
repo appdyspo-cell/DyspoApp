@@ -383,7 +383,47 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Événement récurrent : choisir entre cette date, les suivantes ou toute la série */
+  private async promptDeleteSeries(series: AgendaEvent[]) {
+    const remove = (events: AgendaEvent[]) => {
+      this.isPopoverOpen = false;
+      this.agendaSvc
+        .removeEvents(events)
+        .catch(() => this.utils.showToastError('Erreur lors de la suppression'))
+        .then(() => this.close());
+    };
+    const alert = await this.alertCtrl.create({
+      header: 'Supprimer l\'événement',
+      message: 'Cet événement se répète. Que voulez-vous supprimer ?',
+      cssClass: ['dyspo-alert-confirm', 'dyspo-alert-stacked'],
+      buttons: [
+        {
+          text: 'Cet événement',
+          role: 'destructive',
+          handler: () => remove([this.agendaEvent]),
+        },
+        {
+          text: 'Celui-ci et les suivants',
+          role: 'destructive',
+          handler: () =>
+            remove(series.filter((ev) => ev.start_date_ts >= this.agendaEvent.start_date_ts)),
+        },
+        {
+          text: 'Toute la série',
+          role: 'destructive',
+          handler: () => remove(series),
+        },
+        { text: 'Annuler', role: 'cancel' },
+      ],
+    });
+    await alert.present();
+  }
+
   async quitEvent() {
+    const series = this.agendaSvc.getEventSeries(this.agendaEvent);
+    if (series.length > 1) {
+      return this.promptDeleteSeries(series);
+    }
     const alert = await this.alertCtrl.create({
       header: 'Supprimer l\'événement',
       message: 'Voulez-vous vraiment supprimer cet événement de votre agenda ?',

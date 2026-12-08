@@ -412,6 +412,29 @@ export class AgendaService {
     }
   }
 
+  /** Toutes les dates d'une série récurrente, triées (l'événement seul s'il n'est pas récurrent). */
+  getEventSeries(agendaEvent: AgendaEvent): AgendaEvent[] {
+    const rootUid = agendaEvent.parent_agenda_event_uid || agendaEvent.uid;
+    return this.agendaEvents
+      .filter(
+        (ev) =>
+          ev.admin_uid === this.uid &&
+          (ev.uid === rootUid || ev.parent_agenda_event_uid === rootUid)
+      )
+      .sort((a, b) => a.start_date_ts - b.start_date_ts);
+  }
+
+  async removeEvents(agendaEvents: AgendaEvent[]) {
+    // Limite Firestore : 500 opérations par batch
+    for (let i = 0; i < agendaEvents.length; i += 490) {
+      const batch = writeBatch(this.firestore);
+      agendaEvents
+        .slice(i, i + 490)
+        .forEach((ev) => batch.delete(doc(this.firestore, `agenda_events/`, ev.uid!)));
+      await batch.commit();
+    }
+  }
+
   async removeEvent(agendaEvent: AgendaEvent) {
     await deleteDoc(doc(this.firestore, `agenda_events/`, agendaEvent.uid!));
   }

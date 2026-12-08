@@ -10,6 +10,16 @@ import 'hammerjs';
 
 register();
 
+// Taille de texte choisie dans les réglages du téléphone (Android grossit aussi les px).
+// Sert aux rares textes enfermés dans une forme fixe, comme les ronds du calendrier.
+const textProbe = document.createElement('span');
+textProbe.style.fontSize = '100px';
+document.documentElement.appendChild(textProbe);
+const textScale = parseFloat(getComputedStyle(textProbe).fontSize) / 100 || 1;
+textProbe.remove();
+document.documentElement.style.setProperty('--d-text-scale', String(textScale));
+document.documentElement.classList.toggle('d-large-text', textScale > 1.15);
+
 if (environment.production) {
   enableProdMode();
 }
