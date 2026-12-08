@@ -15,7 +15,6 @@ import {
   UserDyspoStatus,
   UserStatus,
 } from 'src/app/models/models';
-import { AgendaService } from 'src/app/services/agenda.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { UserService } from 'src/app/services/user.service';
 import { UtilsService } from 'src/app/services/utils.service';
@@ -29,6 +28,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { ShowHelper } from 'src/app/models/models';
 import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { ProfilePage } from '../profile/profile.page';
 
 @Component({
     selector: 'app-parametres',
@@ -37,13 +37,11 @@ import { HelperComponent } from 'src/app/components/helper/helper.component';
     standalone: false
 })
 export class ParametresPage implements OnInit {
+  @ViewChild(ProfilePage) profile?: ProfilePage;
+
   dyspoStatus = UserDyspoStatus;
   // Version réellement installée (App Store / Play Store), vide sur le web
   appVersion = '';
-
-  readonly weekDays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  custodyDays: boolean[] = new Array(14).fill(false);
-  isSavingSchedule = false;
 
   presentingElement: any;
 
@@ -116,7 +114,6 @@ export class ParametresPage implements OnInit {
     private notificationsSvc: NotificationService,
     private modalCtrl: ModalController,
     private utils: UtilsService,
-    private agendaSvc: AgendaService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -139,20 +136,24 @@ export class ParametresPage implements OnInit {
     this.loadAppVersion();
 
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.SETTINGS });
-      if (!value) {
+      // Profil et paramètres sont sur la même page : les deux aides s'affichent l'une après l'autre
+      for (const showHelper of [ShowHelper.PROFILE, ShowHelper.SETTINGS]) {
+        const { value } = await Preferences.get({ key: showHelper });
+        if (value) continue;
         const modal = await this.modalCtrl.create({
           component: HelperComponent,
-          componentProps: { showHelper: ShowHelper.SETTINGS },
+          componentProps: { showHelper },
         });
-        modal.present();
-        await Preferences.set({ key: ShowHelper.SETTINGS, value: 'SHOWN' });
+        await modal.present();
+        await Preferences.set({ key: showHelper, value: 'SHOWN' });
+        await modal.onDidDismiss();
       }
     }
   }
 
   ionViewWillEnter() {
     this.loadInfos();
+    this.profile?.reload();
   }
 
   ngOnDestroy() {
@@ -167,52 +168,6 @@ export class ParametresPage implements OnInit {
     this.settingsBackup = this.appSettings
       ? JSON.parse(JSON.stringify(this.appSettings))
       : undefined;
-
-    if (this.userInfo?.custody_schedule?.length === 14) {
-      // Semaine 1 affichée = semaine actuelle (le planning stocké suit le cycle d'origine)
-      this.custodyDays = this.agendaSvc.custodyPatternForCurrentWeek(
-        this.userInfo.custody_schedule,
-        this.userInfo.dyspo_ref_monday_ms
-      );
-    } else {
-      this.custodyDays = new Array(14).fill(false);
-    }
-  }
-
-  toggleCustodyDay(index: number) {
-    this.custodyDays[index] = !this.custodyDays[index];
-  }
-
-  private getThisMonday(): Date {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const jsDay = today.getDay();
-    const daysToMonday = jsDay === 0 ? -6 : 1 - jsDay;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + daysToMonday);
-    return monday;
-  }
-
-  // Semaine 1 = semaine actuelle (libellés « semaine actuelle / prochaine »)
-  getCustodyRefMonday(): Date {
-    return this.getThisMonday();
-  }
-
-  async saveCustodySchedule() {
-    this.isSavingSchedule = true;
-    try {
-      this.userInfo.custody_schedule = [...this.custodyDays];
-      await this.userSvc.updateUser(Object.assign({}, this.userInfo));
-      const refMondayMs = this.getCustodyRefMonday().getTime();
-      await this.agendaSvc.applyCustodySchedule(
-        this.userSvc.userInfo!.uid,
-        this.custodyDays,
-        { refMondayMs, startFromMs: refMondayMs }
-      );
-      this.utils.showToastSuccess('Planning de garde appliqué au calendrier !');
-    } finally {
-      this.isSavingSchedule = false;
-    }
   }
 
   goBack() {
@@ -224,7 +179,11 @@ export class ParametresPage implements OnInit {
       JSON.stringify(this.appSettings) !== JSON.stringify(this.settingsBackup)
     ) {
       if (this.userSvc.userInfo?.uid) {
-        this.userSvc.updateUser(Object.assign({}, this.userInfo));
+        // Uniquement les réglages : le profil est enregistré par son propre bouton
+        this.userSvc.updateUser({
+          uid: this.userSvc.userInfo.uid,
+          appSettings: this.appSettings,
+        } as AppUser);
       }
     }
   }
@@ -245,9 +204,8 @@ export class ParametresPage implements OnInit {
     this.logger.logDebug('del');
     this.saveFilters = false;
     const alert = await this.alertController.create({
-      //cssClass: 'my-custom-class',
-      header: 'Suppression',
-      message: 'Voulez-vous vraiment supprimer votre compte ?',
+      cssClass: 'delete-account-alert',
+      header: 'Vous voulez vraiment quitter la communauté Dyspo!?',
       buttons: [
         {
           text: 'NON',

@@ -1,10 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { ActionSheetController, ModalController } from '@ionic/angular';
-import { Preferences } from '@capacitor/preferences';
-import { AppUser, ShowHelper } from 'src/app/models/models';
+import { ActionSheetController } from '@ionic/angular';
+import { AppUser } from 'src/app/models/models';
 import { AuthService } from 'src/app/services/auth.service';
 import { AgendaService } from 'src/app/services/agenda.service';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
 import { environment } from 'src/environments/environment';
 
 import { Router } from '@angular/router';
@@ -33,6 +31,7 @@ import { MediaService } from 'src/app/services/media.service';
 import { NotificationService } from 'src/app/services/notification.service';
 import { MaskitoElementPredicateAsync, MaskitoOptions } from '@maskito/core';
 
+// Section « Mon Profil » intégrée à la page Paramètres (<app-profile>), sans route propre
 @Component({
     selector: 'app-profile',
     templateUrl: './profile.page.html',
@@ -49,6 +48,7 @@ export class ProfilePage implements OnInit {
   userSubscription: Subscription | undefined;
   readonly weekDays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   custodyDays: boolean[] = new Array(14).fill(false);
+  isSavingSchedule = false;
   pendingAvatarPreview: string | undefined;
   private avatarConfirmResolver?: (confirmed: boolean) => void;
 
@@ -56,6 +56,8 @@ export class ProfilePage implements OnInit {
   private originalWithKids = false;
   private originalCustodyDays: boolean[] = new Array(14).fill(false);
   private custodySettingsLoaded = false;
+  // Dernières données reçues, pour reconnaître les champs en cours de saisie
+  private loadedUser?: AppUser;
 
   readonly maskPredicate: MaskitoElementPredicateAsync = async (el) =>
     (el as HTMLIonInputElement).getInputElement();
@@ -89,44 +91,53 @@ export class ProfilePage implements OnInit {
     private logger: LoggerService,
     private mediaSvc: MediaService,
     private notificationsSvc: NotificationService,
-    private modalCtrl: ModalController,
     private cdr: ChangeDetectorRef
   ) {}
 
-  async ngOnInit() {
+  ngOnInit() {
     this.user = this.userSvc.getEmptyUser();
-    this.userSubscription = this.userSvc.appUserInfoObs$.subscribe((user) => {
-      this.user = user;
-      this.getAcademies();
-      this.originalEmail = this.user.email;
-      // Semaine 1 affichée = semaine actuelle (le planning stocké suit le cycle d'origine)
-      const currentPattern = user.custody_schedule?.length === 14
-        ? this.agendaSvc.custodyPatternForCurrentWeek(user.custody_schedule, user.dyspo_ref_monday_ms)
-        : undefined;
-      if (currentPattern) {
-        this.custodyDays = currentPattern;
-      }
-      // Mémoriser le planning initial une seule fois (premier chargement),
-      // pour détecter si le planning change réellement lors de la sauvegarde.
-      if (!this.custodySettingsLoaded) {
-        this.originalWithKids = user.with_kids ?? false;
-        this.originalCustodyDays = currentPattern ?? new Array(14).fill(false);
-        this.custodySettingsLoaded = true;
-      }
-      console.log('user subscription profile page', user);
-    });
-    //this.user! = Object.assign({}, this.userSvc.userInfo);
+    this.userSubscription = this.userSvc.appUserInfoObs$.subscribe((user) =>
+      this.loadUser(user)
+    );
+  }
 
-    if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.PROFILE });
-      if (!value) {
-        const modal = await this.modalCtrl.create({
-          component: HelperComponent,
-          componentProps: { showHelper: ShowHelper.PROFILE },
-        });
-        modal.present();
-        await Preferences.set({ key: ShowHelper.PROFILE, value: 'SHOWN' });
+  /** Appelé à chaque entrée sur la page Paramètres : repart des données enregistrées. */
+  reload() {
+    if (!this.userSvc.userInfo) return;
+    this.custodySettingsLoaded = false;
+    this.loadedUser = undefined;
+    this.loadUser(this.userSvc.userInfo);
+  }
+
+  private loadUser(user: AppUser) {
+    // Copie : une saisie non sauvegardée ne doit pas modifier les données partagées
+    const { firstname, lastname, email, phoneNumber, geo_zone } = this.user;
+    const draft: Partial<AppUser> = { firstname, lastname, email, phoneNumber, geo_zone };
+    const loaded = this.loadedUser;
+    this.user = { ...user };
+    // Une mise à jour Firestore pendant la visite ne doit pas effacer la saisie en cours
+    if (loaded?.uid === user.uid) {
+      for (const key of Object.keys(draft) as (keyof AppUser)[]) {
+        if (draft[key] !== loaded[key]) Object.assign(this.user, { [key]: draft[key] });
       }
+    }
+    this.loadedUser = { ...user };
+    this.getAcademies();
+    this.originalEmail = user.email;
+    // Semaine 1 affichée = semaine actuelle (le planning stocké suit le cycle d'origine)
+    const currentPattern = user.custody_schedule?.length === 14
+      ? this.agendaSvc.custodyPatternForCurrentWeek(user.custody_schedule, user.dyspo_ref_monday_ms)
+      : undefined;
+    if (currentPattern) {
+      this.custodyDays = currentPattern;
+    }
+    // Mémoriser le planning initial une seule fois par visite, pour détecter
+    // si le planning change réellement lors de la sauvegarde.
+    if (!this.custodySettingsLoaded) {
+      this.custodyDays = currentPattern ?? new Array(14).fill(false);
+      this.originalWithKids = user.with_kids ?? false;
+      this.originalCustodyDays = [...this.custodyDays];
+      this.custodySettingsLoaded = true;
     }
   }
 
@@ -154,6 +165,22 @@ export class ProfilePage implements OnInit {
 
   toggleCustodyDay(index: number) {
     this.custodyDays[index] = !this.custodyDays[index];
+  }
+
+  /** Bouton « Appliquer au calendrier » : n'enregistre que le planning de garde. */
+  async saveCustodySchedule() {
+    this.isSavingSchedule = true;
+    const custodyDays = [...this.custodyDays];
+    const uid = this.user.uid;
+    try {
+      await this.userSvc.updateUser({ uid, with_kids: true } as AppUser);
+      await this.agendaSvc.applyCustodySchedule(uid!, custodyDays);
+      this.originalWithKids = true;
+      this.originalCustodyDays = custodyDays;
+      this.utils.showToastSuccess('Planning de garde appliqué au calendrier !');
+    } finally {
+      this.isSavingSchedule = false;
+    }
   }
 
   async save() {
@@ -234,6 +261,10 @@ export class ProfilePage implements OnInit {
       // le bon point de départ du cycle, uniquement quand le planning change.
       try {
         await this.utils.showLoader();
+        // À lire avant updateUser : l'écriture recharge le profil et remet l'ancien planning
+        const uid = this.user.uid!;
+        const withKids = this.user.with_kids ?? false;
+        const selectedDays = [...this.custodyDays];
         await this.userSvc.updateUser(Object.assign({}, this.user));
 
         // Recalculer le calendrier dyspo UNIQUEMENT si le planning a changé :
@@ -241,18 +272,17 @@ export class ProfilePage implements OnInit {
         // - même bascule ON mais jours de garde modifiés
         // Évite 365 écritures Firestore inutiles qui font disparaître
         // temporairement les événements du vue agenda.
-        const withKidsChanged = (this.user.with_kids ?? false) !== this.originalWithKids;
-        const custodyDaysChanged = (this.user.with_kids ?? false) &&
-          this.custodyDays.some((v, i) => v !== this.originalCustodyDays[i]);
+        const withKidsChanged = withKids !== this.originalWithKids;
+        const custodyDaysChanged = withKids &&
+          selectedDays.some((v, i) => v !== this.originalCustodyDays[i]);
 
         if (withKidsChanged || custodyDaysChanged) {
-          const uid = this.user.uid!;
-          const custodyDays = this.user.with_kids
-            ? [...this.custodyDays]        // Avec enfants → alternance garde/libre
+          const custodyDays = withKids
+            ? selectedDays        // Avec enfants → alternance garde/libre
             : new Array(14).fill(false);   // Sans enfants → tout vert (DYSPO)
           await this.agendaSvc.applyCustodySchedule(uid, custodyDays);
           // Mettre à jour les références pour la prochaine sauvegarde
-          this.originalWithKids = this.user.with_kids ?? false;
+          this.originalWithKids = withKids;
           this.originalCustodyDays = [...custodyDays];
         }
 

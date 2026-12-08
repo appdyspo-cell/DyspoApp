@@ -7,6 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { ParametresPageRoutingModule } from './parametres-routing.module';
 
 import { ParametresPage } from './parametres.page';
+import { ProfilePageModule } from '../profile/profile.module';
 
 @NgModule({
   imports: [
@@ -14,6 +15,7 @@ import { ParametresPage } from './parametres.page';
     FormsModule,
     IonicModule,
     ParametresPageRoutingModule,
+    ProfilePageModule,
   ],
   declarations: [ParametresPage],
   schemas: [NO_ERRORS_SCHEMA],

@@ -1,3 +1,7 @@
+:host {
+  display: block;
+}
+
 // ── Aperçu avatar avant upload ──────────────────────────────────────────────────
 
 .avatar-preview-overlay {
@@ -43,18 +47,6 @@
       flex: 1;
       margin: 0;
     }
-  }
-}
-
-// ── Header ────────────────────────────────────────────────────────────────────
-
-ion-header {
-  h1 {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: -0.2px;
-    color: var(--d-text-primary);
   }
 }
 
@@ -156,13 +148,20 @@ ion-item {
 // ── Garde ─────────────────────────────────────────────────────────────────────
 
 .custody-section {
-  padding: 12px 16px 4px;
+  padding: var(--d-space-1) var(--d-space-4) var(--d-space-4);
 
   .custody-label {
     display: block;
-    font-size: 0.9rem;
+    font-size: 13px;
     color: var(--d-text-tertiary);
-    margin-bottom: 10px;
+    margin-bottom: var(--d-space-3);
+  }
+
+  // Précision entre parenthèses : en minuscules, malgré le titre en majuscules
+  .week-hint {
+    text-transform: none;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 
   .custody-week-label {
@@ -171,20 +170,13 @@ ion-item {
     color: var(--d-text-tertiary);
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    margin-bottom: 8px;
-
-    // Précision entre parenthèses : en minuscules, malgré le titre en majuscules
-    .week-hint {
-      text-transform: none;
-      font-weight: 400;
-      letter-spacing: 0;
-    }
+    margin-bottom: var(--d-space-2);
   }
 
   .custody-week {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 8px;
+    margin-bottom: var(--d-space-3);
 
     .day-bubble {
       width: 38px;
@@ -195,23 +187,51 @@ ion-item {
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 13px;
       color: var(--d-text-tertiary);
       cursor: pointer;
-      transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+      transition: background-color var(--d-duration-fast) var(--d-ease),
+                  border-color var(--d-duration-fast) var(--d-ease),
+                  color var(--d-duration-fast) var(--d-ease),
+                  transform var(--d-duration-fast) var(--d-spring);
+
+      &:active { transform: scale(0.9); }
 
       &.selected {
-        background-color: var(--d-brand);
-        border-color: var(--d-brand);
+        background-color: var(--d-dyspo-kids);
+        border-color: var(--d-dyspo-kids);
         color: #fff;
       }
     }
   }
-}
 
-// ── Divers ────────────────────────────────────────────────────────────────────
+  .custody-legend {
+    display: flex;
+    align-items: center;
+    gap: var(--d-space-2);
+    font-size: 12px;
+    color: var(--d-text-tertiary);
+    margin-bottom: var(--d-space-4);
 
-ion-footer {
-  box-shadow: none;
-  background: transparent;
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+
+      &.dot-blue  { background: var(--d-dyspo-kids); }
+    }
+  }
+
+  .dyspo-button[color="tertiary"] {
+    --background: var(--d-brand-dark);
+    --background-activated: var(--ion-color-tertiary-shade);
+    --background-focused: var(--ion-color-tertiary-shade);
+    --background-hover: var(--ion-color-tertiary-shade);
+    --ion-color-base: var(--d-brand-dark);
+    --ion-color-shade: var(--ion-color-tertiary-shade);
+    --ion-color-tint: #6ab8d4;
+    --ion-color-contrast: #ffffff;
+    --color: #ffffff;
+  }
 }

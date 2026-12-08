@@ -53,13 +53,6 @@ const routes: Routes = [
                 (m) => m.ParametresPageModule
               ),
           },
-          {
-            path: 'profile',
-            loadChildren: () =>
-              import('../profile/profile.module').then(
-                (m) => m.ProfilePageModule
-              ),
-          },
         ],
       },
       {

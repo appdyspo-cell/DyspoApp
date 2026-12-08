@@ -4,8 +4,6 @@ import { FormsModule } from '@angular/forms';
 
 import { IonicModule } from '@ionic/angular';
 
-import { ProfilePageRoutingModule } from './profile-routing.module';
-
 import { ProfilePage } from './profile.page';
 import { TranslateModule } from '@ngx-translate/core';
 import { MaskitoModule } from '@maskito/angular';
@@ -17,9 +15,9 @@ import { MaskitoModule } from '@maskito/angular';
     IonicModule,
     TranslateModule,
     MaskitoModule,
-    ProfilePageRoutingModule,
   ],
   declarations: [ProfilePage],
+  exports: [ProfilePage],
   schemas: [NO_ERRORS_SCHEMA],
 })
 export class ProfilePageModule {}

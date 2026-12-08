@@ -432,6 +432,26 @@ ion-alert {
   line-height: 1.55;
 }
 
+// Suppression de compte : fantôme triste au-dessus du texte
+.delete-account-alert {
+  .alert-head {
+    text-align: center;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 110px;
+      height: 110px;
+      margin: 0 auto var(--d-space-4);
+      background: url('/assets/newimg/fantome_triste.svg') center / contain no-repeat;
+    }
+  }
+
+  .alert-button-group {
+    justify-content: center;
+  }
+}
+
 .dyspo-alert-confirm {
   .alert-wrapper {
     max-width: 300px;
