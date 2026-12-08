@@ -432,6 +432,11 @@ ion-searchbar {
   }
 }
 
+// Android : le bouton reste entièrement au-dessus de la barre de navigation
+:host-context(.plt-android) .save-event-footer ion-toolbar {
+  --padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--d-space-2));
+}
+
 .btn-save-event {
   --background: var(--d-brand-dark);
   --background-activated: var(--ion-color-tertiary-shade);

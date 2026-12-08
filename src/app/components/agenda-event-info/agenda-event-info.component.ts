@@ -144,10 +144,10 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
         format(parseISO(this.agendaEvent.startISO), 'iiii dd MMMM', {
           locale: fr,
         }) +
-        ' à ' +
-        format(parseISO(this.agendaEvent.startISO), 'HH:mm', {
-          locale: fr,
-        });
+        ', ' +
+        format(parseISO(this.agendaEvent.startISO), 'HH:mm') +
+        ' – ' +
+        format(parseISO(this.agendaEvent.endISO), 'HH:mm');
     } else {
       this.display_date_1 =
         'Du ' +

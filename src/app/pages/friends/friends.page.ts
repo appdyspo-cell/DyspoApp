@@ -474,17 +474,28 @@ export class FriendsPage implements OnInit {
       this.autocompleteItems = [];
       return;
     } else if (pattern && pattern.length > 2) {
-      this.autocompleteItems = this.allOtherUsers.filter(
-        (user) =>
-          user.firstname!.toUpperCase().indexOf(pattern.toUpperCase()) >= 0 ||
-          user.lastname!.toUpperCase().indexOf(pattern.toUpperCase()) >= 0
-      );
+      // Chaque mot tapé doit se trouver dans le prénom ou le nom, dans n'importe quel ordre
+      const words = this.normalizeName(pattern).split(' ');
+      this.autocompleteItems = this.allOtherUsers.filter((user) => {
+        const name = this.normalizeName(`${user.firstname ?? ''} ${user.lastname ?? ''}`);
+        return words.every((word) => name.includes(word));
+      });
       this.autocompleteItems.forEach((user) => {
         user.is_my_friend = this.friendService.isMyFriend(user.uid);
         console.log(user);
       });
       console.log('Results ', this.autocompleteItems);
     }
+  }
+
+  /** Minuscules, sans accents ni espaces en trop */
+  private normalizeName(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, ' ');
   }
 
   /** Ami ayant accepté : une demande en attente ne donne pas accès au calendrier */

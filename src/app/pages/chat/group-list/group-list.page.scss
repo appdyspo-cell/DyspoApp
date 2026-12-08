@@ -15,6 +15,7 @@ ion-header {
 ion-segment {
   --background: var(--d-surface-2);
   margin: var(--d-space-3) var(--d-space-4);
+  width: auto; // sinon 100 % + marges : déborde à droite
   border-radius: var(--d-radius-lg);
   padding: 4px;
 }

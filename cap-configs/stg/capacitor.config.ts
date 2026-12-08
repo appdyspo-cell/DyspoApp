@@ -19,6 +19,11 @@ const config: CapacitorConfig = {
       providers: ['google.com', 'apple.com', 'facebook.com'],
     },
 
+    // Icônes foncées même en mode sombre : l'app a toujours un fond clair
+    StatusBar: {
+      style: 'LIGHT',
+    },
+
     SplashScreen: {
       launchShowDuration: 0,
       launchAutoHide: true,
