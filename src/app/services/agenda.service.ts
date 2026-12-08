@@ -851,7 +851,14 @@ export class AgendaService {
     );
 
     const querySnapshotsEvents = await getDocs(queryAgendaEvents);
-    const querySnapshotsDyspos = await getDocs(agendaDysposCollectionRef);
+    let querySnapshotsDyspos;
+    try {
+      querySnapshotsDyspos = await getDocs(agendaDysposCollectionRef);
+    } catch (err: any) {
+      // Règles Firestore : dyspos réservées aux amis acceptés, si le partage est actif
+      if (err?.code !== 'permission-denied') throw err;
+      return { agendaEvents: [], dyspos: [], allowShare: false };
+    }
 
     const events: AgendaEvent[] = [];
     const dyspos: AgendaDyspoItem[] = [];

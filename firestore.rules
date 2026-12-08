@@ -69,11 +69,22 @@ service cloud.firestore {
     }
 
     // ── Agenda dyspos (availability) ──────────────────────────────────────────
-    // Lecture ouverte à tous les utilisateurs authentifiés : les dyspos sont des
-    // données de disponibilité (DYSPO/NODYSPO/…), non confidentielles, nécessaires
-    // pour l'affichage du calendrier ami et la vérification des conflits.
+    // Lisibles par leur propriétaire et par ses amis acceptés, si le réglage
+    // « Agenda » (shareAgenda) est actif. On se fie à la liste d'amis du
+    // propriétaire : le lecteur ne peut pas s'y déclarer ami lui-même.
+    function isAcceptedFriendOf(uid) {
+      return get(/databases/$(database)/documents/friends/$(uid)/friend_list/$(request.auth.uid))
+        .data.friend_status == 'FRIEND';
+    }
+
+    function sharesAgenda(uid) {
+      return get(/databases/$(database)/documents/users/$(uid))
+        .data.get('appSettings', {}).get('shareAgenda', true) == true;
+    }
+
     match /agenda_dyspos/{uid}/dyspo_list/{dyspoId} {
-      allow read:  if isAuth();
+      allow read:  if isOwner(uid)
+        || (isAuth() && isAcceptedFriendOf(uid) && sharesAgenda(uid));
       allow write: if isOwner(uid);
     }
 
@@ -89,7 +100,15 @@ service cloud.firestore {
     // et à la personne concernée (côté invitation).
     match /friends/{uid}/friend_list/{friendId} {
       allow read:  if isAuth();
-      allow write: if isOwner(uid) || isOwner(friendId);
+      allow write:  if isOwner(uid);
+      allow delete: if isOwner(friendId);
+      // Dans la liste d'un autre, on peut seulement déposer une demande (SUGGESTED)
+      // ou accepter celle qu'il nous a envoyée (INVITED → FRIEND).
+      allow create, update: if isOwner(friendId)
+        && (request.resource.data.friend_status == 'SUGGESTED'
+            || (resource != null
+                && resource.data.friend_status in ['INVITED', 'FRIEND']
+                && request.resource.data.friend_status == 'FRIEND'));
     }
 
     // ── Friend groups ─────────────────────────────────────────────────────────

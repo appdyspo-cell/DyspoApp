@@ -207,7 +207,7 @@
         <div
           class="popover-events-header popover-calendar-btn"
           (click)="viewFriendCalendar()"
-          *ngIf="selectedUser?.uid !== userSvc.userInfo?.uid"
+          *ngIf="selectedUserFriendStatus === FriendStatus.FRIEND"
         >
           <ion-icon name="calendar-outline" style="margin-right:6px;vertical-align:middle"></ion-icon>
           Voir son calendrier
