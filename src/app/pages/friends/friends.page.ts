@@ -487,6 +487,11 @@ export class FriendsPage implements OnInit {
     }
   }
 
+  /** Ami ayant accepté : une demande en attente ne donne pas accès au calendrier */
+  isConfirmedFriend(uid: string): boolean {
+    return this.friendService.getFriendStatus(uid) === FriendStatus.FRIEND;
+  }
+
   inviteFriend(user: AppUser) {
     this.autocompleteItems = [];
     this.inputSearch = '';

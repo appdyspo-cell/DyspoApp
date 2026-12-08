@@ -79,7 +79,7 @@
           Inviter
         </ion-button>
         <ion-button
-          *ngIf="user.is_my_friend"
+          *ngIf="isConfirmedFriend(user.uid)"
           fill="clear"
           slot="end"
           color="dark"

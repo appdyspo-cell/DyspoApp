@@ -531,6 +531,13 @@ export class AgendaPage implements AfterViewInit {
     this.cdr.detectChanges();
   }
 
+  /** Dernier jour de l'événement. D'anciens événements ont un ref_end_ISO resté
+   *  avant le début (date de début déplacée) : on se fie alors à endISO. */
+  private eventEndDay(ev: AgendaEvent, startStr: string): string {
+    const endStr = ev.ref_end_ISO?.substring(0, 10) ?? startStr;
+    return endStr >= startStr ? endStr : ev.endISO.substring(0, 10);
+  }
+
   buildCalendarEventDates() {
     const dates = new Set<string>();
     const commonDates = new Set<string>(); // événements partagés (bulle rose)
@@ -539,7 +546,7 @@ export class AgendaPage implements AfterViewInit {
       let endStr: string;
       if (ev.ref_start_ISO) {
         startStr = ev.ref_start_ISO.substring(0, 10);
-        endStr = ev.ref_end_ISO ? ev.ref_end_ISO.substring(0, 10) : startStr;
+        endStr = this.eventEndDay(ev, startStr);
       } else {
         startStr = format(new Date(ev.start_date_ts), 'yyyy-MM-dd');
         endStr = format(new Date(ev.end_date_ts), 'yyyy-MM-dd');
@@ -589,9 +596,7 @@ export class AgendaPage implements AfterViewInit {
           let eventEndStr: string;
           if (agendaEvent.ref_start_ISO) {
             eventStartStr = agendaEvent.ref_start_ISO.substring(0, 10);
-            eventEndStr   = agendaEvent.ref_end_ISO
-              ? agendaEvent.ref_end_ISO.substring(0, 10)
-              : eventStartStr;
+            eventEndStr   = this.eventEndDay(agendaEvent, eventStartStr);
           } else {
             eventStartStr = format(new Date(agendaEvent.start_date_ts), 'yyyy-MM-dd');
             eventEndStr   = format(new Date(agendaEvent.end_date_ts), 'yyyy-MM-dd');

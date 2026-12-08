@@ -173,14 +173,15 @@ export class CreateEventPage implements OnInit, OnDestroy {
             this.router.getCurrentNavigation()?.extras.state?.['preInvitedFriend'];
           const is_kids =
             this.router.getCurrentNavigation()?.extras.state?.['is_kids'];
-          const dateHPlus1 = setHours(
+          let dateHPlus1 = setHours(
             new Date(this.tsInputDate),
             getHours(add(new Date(), { hours: 1 }))
           );
-          const dateHPlus2 = setHours(
-            new Date(this.tsInputDate),
-            getHours(add(new Date(), { hours: 2 }))
-          );
+          // Après 23 h, « dans une heure » tombe le lendemain
+          if (isBefore(dateHPlus1, new Date())) {
+            dateHPlus1 = addDays(dateHPlus1, 1);
+          }
+          const dateHPlus2 = addHours(dateHPlus1, 1);
           const start_date_day_of_year = getDayOfYear(dateHPlus1);
           const end_date_day_of_year = getDayOfYear(dateHPlus2);
           // const refStart = set(dateHPlus1, {
@@ -590,6 +591,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
       seconds: 59,
       milliseconds: 999,
     });
+    this.agendaEvent!.ref_end_ISO = formatISO(refEnd);
     this.agendaEvent!.end_date_ts = refEnd.getTime();
     this.agendaEvent!.end_date_day_of_year = getDayOfYear(
       parseISO(this.agendaEvent!.endISO)

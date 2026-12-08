@@ -258,15 +258,12 @@ export class NotificationService {
     console.log('Check to send notif or not');
 
     //Get event for real time infos
-    const q1 = query(
-      collection(this.firestore, 'agenda_events'),
-      where('uid', '==', event_uid)
-    );
-    const snaps = await getDocs(q1);
-    if (snaps.empty) {
+    // Lecture directe du document : une requête sur la collection est refusée par les règles Firestore
+    const snap = await getDoc(doc(this.firestore, 'agenda_events', event_uid));
+    if (!snap.exists()) {
       return;
     }
-    const agendaEvent: AgendaEvent = snaps.docs[0].data() as AgendaEvent;
+    const agendaEvent: AgendaEvent = snap.data() as AgendaEvent;
     let uids = agendaEvent.members_uid;
 
     uids = uids.filter((member_uid) => {
