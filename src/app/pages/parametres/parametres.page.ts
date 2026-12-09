@@ -28,6 +28,11 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { ShowHelper } from 'src/app/models/models';
 import { HelperComponent } from 'src/app/components/helper/helper.component';
+import {
+  RemoteConfig,
+  fetchAndActivate,
+  getValue,
+} from '@angular/fire/remote-config';
 import { ProfilePage } from '../profile/profile.page';
 
 @Component({
@@ -42,6 +47,7 @@ export class ParametresPage implements OnInit {
   dyspoStatus = UserDyspoStatus;
   // Version réellement installée (App Store / Play Store), vide sur le web
   appVersion = '';
+  checkingUpdate = false;
 
   presentingElement: any;
 
@@ -114,7 +120,8 @@ export class ParametresPage implements OnInit {
     private notificationsSvc: NotificationService,
     private modalCtrl: ModalController,
     private utils: UtilsService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private remoteConfig: RemoteConfig
   ) {}
 
   private async loadAppVersion() {
@@ -168,6 +175,76 @@ export class ParametresPage implements OnInit {
     this.settingsBackup = this.appSettings
       ? JSON.parse(JSON.stringify(this.appSettings))
       : undefined;
+  }
+
+  /**
+   * Compare la version installée à la dernière publiée, lue dans Remote Config :
+   * {android|ios}_latest_version, ou à défaut {android|ios}_min_version.
+   */
+  async checkForUpdate() {
+    if (this.checkingUpdate) return;
+    this.checkingUpdate = true;
+    const os = Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
+    try {
+      const current = (await App.getInfo()).version;
+      this.remoteConfig.settings = {
+        minimumFetchIntervalMillis: 0, // demande explicite : toujours interroger le serveur
+        fetchTimeoutMillis: 10000,
+      };
+      this.remoteConfig.defaultConfig = {
+        [`${os}_latest_version`]: '0.0.0',
+        [`${os}_min_version`]: '0.0.0',
+        android_store_url: 'https://play.google.com/store/apps/details?id=com.liaisongraphique.dyspo',
+        ios_store_url: 'https://apps.apple.com/app/dyspo/id6478592537',
+      };
+      await fetchAndActivate(this.remoteConfig);
+      if (this.remoteConfig.lastFetchStatus !== 'success') throw new Error('fetch');
+
+      const value = (key: string) => getValue(this.remoteConfig, `${os}_${key}`).asString();
+      const latest = [value('latest_version'), value('min_version')].reduce((a, b) =>
+        this.compareVersions(a, b) >= 0 ? a : b
+      );
+
+      if (this.compareVersions(current, latest) >= 0) {
+        const alert = await this.alertController.create({
+          header: 'Application à jour',
+          message: `Vous avez la dernière version de Dyspo (${current}).`,
+          buttons: ['OK'],
+        });
+        await alert.present();
+      } else {
+        const alert = await this.alertController.create({
+          header: 'Mise à jour disponible',
+          message: `La version ${latest} de Dyspo est disponible (vous avez la ${current}).`,
+          buttons: [
+            { text: 'Plus tard', role: 'cancel' },
+            {
+              text: 'Mettre à jour',
+              handler: () => this.utils.openExternal(value('store_url')),
+            },
+          ],
+        });
+        await alert.present();
+      }
+    } catch (e) {
+      this.logger.logDebug('checkForUpdate (paramètres)', e);
+      this.utils.showToastError(
+        'Impossible de vérifier les mises à jour. Vérifiez votre connexion internet.'
+      );
+    } finally {
+      this.checkingUpdate = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private compareVersions(a: string, b: string): number {
+    const pa = a.split('.').map(Number);
+    const pb = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
   }
 
   goBack() {

@@ -147,6 +147,18 @@
   </ion-card>
 
   <div class="ct-bottom">
+    <ion-button
+      *ngIf="appVersion"
+      class="dyspo-button"
+      color="tertiary"
+      mode="ios"
+      [disabled]="checkingUpdate"
+      (click)="checkForUpdate()"
+    >
+      <ion-spinner *ngIf="checkingUpdate" name="dots" slot="start"></ion-spinner>
+      <ion-icon *ngIf="!checkingUpdate" name="refresh-outline" slot="start"></ion-icon>
+      Rechercher une mise à jour
+    </ion-button>
     <ion-img
       src="../../assets/newimg/logo_picto_cgv.png"
       class="logo"

@@ -287,13 +287,13 @@ ion-button.btn-invite {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
 .inv-bubble {
-  width: 52px;
-  height: 52px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: none;
   display: flex;
@@ -308,8 +308,8 @@ ion-button.btn-invite {
   &:active { transform: scale(0.88); }
 
   .ghost-icon {
-    width: 28px;
-    height: 32px;
+    width: 21px;
+    height: 24px;
     position: relative;
     z-index: 1;
   }
@@ -318,7 +318,7 @@ ion-button.btn-invite {
   &::before {
     content: '';
     position: absolute;
-    top: 4px;
+    top: 3px;
     left: 12%;
     width: 76%;
     height: 40%;
@@ -331,14 +331,14 @@ ion-button.btn-invite {
 
 .inv-bubble-accept {
   background: radial-gradient(ellipse at 50% 30%, #7de07a, #3ab038);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85),
-              0 0 18px 5px rgba(58, 180, 56, 0.45);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85),
+              0 0 14px 4px rgba(58, 180, 56, 0.45);
 }
 
 .inv-bubble-refuse {
   background: radial-gradient(ellipse at 50% 30%, #f07070, #d03030);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85),
-              0 0 18px 5px rgba(208, 48, 48, 0.45);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85),
+              0 0 14px 4px rgba(208, 48, 48, 0.45);
 }
 
 // Désactiver l'effet tap sur l'item entier (avatar et boutons gèrent les actions)
