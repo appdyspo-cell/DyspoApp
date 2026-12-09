@@ -114,6 +114,7 @@ interface CompatibleIcons {
           [filterDyspo]="filterDyspo"
           [eventDates]="eventDates"
           [commonEventDates]="commonEventDates"
+          [eventTypes]="eventTypes"
           [brush]="brush"
           (painted)="painted.emit($event)"
           (change)="onChanged($event)"
@@ -199,6 +200,8 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
   public eventDates: Set<string> = new Set();
   @Input()
   public commonEventDates: Set<string> = new Set();
+  @Input()
+  public eventTypes: Map<string, string> = new Map();
   /** Mode pinceau : voir MonthComponent.brush */
   @Input()
   public brush: UserDyspoStatus | null = null;

@@ -33,6 +33,7 @@ type CalendarMode = 'day' | 'month' | 'week';
 import {
   AgendaDyspoItem,
   AgendaEvent,
+  AgendaEventType,
   AppUser,
   Friend,
   HolidaysEvent,
@@ -89,6 +90,8 @@ export class AgendaPage implements AfterViewInit {
   selectedDate: any;
   calendarEventDates: Set<string> = new Set();
   calendarCommonEventDates: Set<string> = new Set();  // événements partagés → bulle rose
+  /** Type d'événement par jour (YYYY-MM-DD) → couleur de la pastille */
+  calendarEventTypes: Map<string, string> = new Map();
 
   agendaEvents$: Observable<AgendaEvent[]> | undefined;
   agendaEvents: AgendaEvent[] = [];
@@ -538,9 +541,18 @@ export class AgendaPage implements AfterViewInit {
     return endStr >= startStr ? endStr : ev.endISO.substring(0, 10);
   }
 
+  /** Type de l'événement (pastille du calendrier, fond de la liste). Anciens
+   *  événements sans type : partagé → sans enfants, sinon → perso. */
+  eventTypeOf(ev: AgendaEvent): string {
+    const isShared = ev.is_multi || (ev.members_uid?.length ?? 0) > 1;
+    return ev.type ?? (isShared ? AgendaEventType.NOKIDS : AgendaEventType.SOLO);
+  }
+
   buildCalendarEventDates() {
     const dates = new Set<string>();
     const commonDates = new Set<string>(); // événements partagés (bulle rose)
+    // Pastille : couleur du premier événement de la journée
+    const types = new Map<string, { type: string; start: string }>();
     this.agendaEvents.forEach((ev) => {
       let startStr: string;
       let endStr: string;
@@ -552,11 +564,16 @@ export class AgendaPage implements AfterViewInit {
         endStr = format(new Date(ev.end_date_ts), 'yyyy-MM-dd');
       }
       const isShared = ev.is_multi || (ev.members_uid?.length ?? 0) > 1;
+      const type = this.eventTypeOf(ev);
       // Pour les événements multi-jours, ajouter chaque jour de la plage
       let current = startStr;
       while (current <= endStr) {
         dates.add(current);
         if (isShared) commonDates.add(current);
+        const previous = types.get(current);
+        if (!previous || ev.startISO < previous.start) {
+          types.set(current, { type, start: ev.startISO });
+        }
         const d = new Date(current);
         d.setDate(d.getDate() + 1);
         current = format(d, 'yyyy-MM-dd');
@@ -565,6 +582,7 @@ export class AgendaPage implements AfterViewInit {
     });
     this.calendarEventDates = dates;
     this.calendarCommonEventDates = commonDates;
+    this.calendarEventTypes = new Map([...types].map(([day, t]) => [day, t.type]));
     console.log('[AgendaPage] calendarEventDates:', dates.size, 'dates, shared:', commonDates.size);
   }
 

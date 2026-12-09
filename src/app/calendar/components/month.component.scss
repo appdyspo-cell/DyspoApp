@@ -102,6 +102,21 @@
   overflow: visible;
 }
 
+// Pastille selon le type du premier événement du jour (le rouge perso ne change pas)
+:host .event-badge,
+:host .common-event-badge {
+  &[data-event-type='NOKIDS'] { background: #1e8a4c; } // vert foncé : sans enfants
+  &[data-event-type='KIDS']   { background: #1b5f80; } // bleu foncé : avec enfants
+  &[data-event-type='FREE']   { background: #d9a400; } // jaune foncé : avec ou sans enfants
+  &[data-event-type='SOLO']   { background: #f95812; } // rendez-vous perso
+}
+
+// Jour actuel : léger cercle noir à l'intérieur du rond (n'interfère pas avec le
+// contour pointillé des vacances, qui est à l'extérieur)
+:host button.days-btn.today {
+  box-shadow: inset 0 0 0 1.5px #000;
+}
+
 :host button.days-btn.is-holidays {
   outline: 1.5px dashed var(--d-text-tertiary, #9aa3b2);
   outline-offset: 2px;

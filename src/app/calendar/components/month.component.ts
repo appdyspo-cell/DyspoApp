@@ -109,7 +109,8 @@ export const MONTH_VALUE_ACCESSOR: any = {
                 </button>
                 <div *ngIf="!day.isLastMonth && !day.isNextMonth && hasEventOn(day.time)"
                      [class.event-badge]="!hasCommonEventOn(day.time)"
-                     [class.common-event-badge]="hasCommonEventOn(day.time)"></div>
+                     [class.common-event-badge]="hasCommonEventOn(day.time)"
+                     [attr.data-event-type]="eventTypeOn(day.time)"></div>
               </ng-container>
             </div>
           </ng-template>
@@ -183,6 +184,9 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
   public eventDates: Set<string> = new Set();
   @Input()
   public commonEventDates: Set<string> = new Set();
+  /** Type du premier événement de chaque jour (YYYY-MM-DD) → couleur de la pastille */
+  @Input()
+  public eventTypes: Map<string, string> = new Map();
   /**
    * Mode « pinceau » (remplissage des dispos) : statut appliqué aux jours touchés
    * ou balayés. null = comportement historique (cycle des statuts au toucher).
@@ -246,6 +250,10 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
 
   hasEventOn(time: number): boolean {
     return this.eventDates.has(format(new Date(time), 'yyyy-MM-dd'));
+  }
+
+  eventTypeOn(time: number): string | null {
+    return this.eventTypes.get(format(new Date(time), 'yyyy-MM-dd')) ?? null;
   }
 
   hasCommonEventOn(time: number): boolean {

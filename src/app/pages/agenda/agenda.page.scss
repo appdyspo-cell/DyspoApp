@@ -291,6 +291,17 @@ ion-list {
 }
 
 // Événements passés grisés dans la liste sous le calendrier
+// Liste sous le calendrier : léger dégradé de la couleur du type d'événement
+// (mêmes couleurs que les pastilles du calendrier)
+ion-list ion-item[data-event-type] {
+  --event-color: 249, 88, 18; // perso
+  --background: linear-gradient(90deg, rgba(var(--event-color), 0.18) 0%, rgba(var(--event-color), 0) 75%);
+
+  &[data-event-type='NOKIDS'] { --event-color: 30, 138, 76; }
+  &[data-event-type='KIDS']   { --event-color: 27, 95, 128; }
+  &[data-event-type='FREE']   { --event-color: 217, 164, 0; }
+}
+
 ion-item.past-event {
   opacity: 0.45;
   filter: grayscale(1);

@@ -115,6 +115,7 @@
     [filterDyspo]="activeFilter"
     [eventDates]="calendarEventDates"
     [commonEventDates]="calendarCommonEventDates"
+    [eventTypes]="calendarEventTypes"
     [brush]="isEditMode ? brush : null"
     (painted)="onPainted($event)"
   ></ion-calendar>
@@ -184,6 +185,7 @@
         *ngFor="let agendaEvent of eventsForDate; let i=index "
         lines="full"
         [class.past-event]="isPastEvent(agendaEvent)"
+        [attr.data-event-type]="eventTypeOf(agendaEvent)"
         (click)="openEvent(agendaEvent)"
       >
         <div
