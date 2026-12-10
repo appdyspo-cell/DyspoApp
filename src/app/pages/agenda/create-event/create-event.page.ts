@@ -883,7 +883,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
           date,
           available,
           total: memberUids.length,
-          label: `${emoji} ${dayName} — ${available}/${memberUids.length} dispo`,
+          label: `${emoji} ${dayName} — ${available}/${memberUids.length} dyspo`,
         });
       }
     }
