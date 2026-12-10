@@ -31,6 +31,7 @@ import {
 } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { AgendaEventInfoComponent } from 'src/app/components/agenda-event-info/agenda-event-info.component';
+import { ShareService } from 'src/app/services/share.service';
 import { FriendsService } from 'src/app/services/friends.service';
 import { App } from '@capacitor/app';
 import { PluginListenerHandle } from '@capacitor/core';
@@ -81,11 +82,14 @@ export class UserStatusPage implements OnInit, OnDestroy {
   showHelper = true;
 
   nb_notifications = 0;
+  /** Demandes de participation en attente sur mes événements */
+  nb_join_requests = 0;
+  joinRequestsSubscription?: Subscription;
 
   private resumeHandle?: PluginListenerHandle;
 
   get totalNotifications(): number {
-    return this.nb_notifications + this.friendsSuggested.length;
+    return this.nb_notifications + this.friendsSuggested.length + this.nb_join_requests;
   }
 
   constructor(
@@ -95,7 +99,8 @@ export class UserStatusPage implements OnInit, OnDestroy {
     private agendaSvc: AgendaService,
     private friendService: FriendsService,
     public navCtrl: NavController,
-    private actionSheetCtrl: ActionSheetController
+    private actionSheetCtrl: ActionSheetController,
+    private shareSvc: ShareService
   ) {
     this.fetchData();
     this.notificationsSvc.resetBadgeCount();
@@ -138,6 +143,10 @@ export class UserStatusPage implements OnInit, OnDestroy {
         this.nb_notifications = this.invitations.length;
       });
 
+    this.joinRequestsSubscription = this.shareSvc.pendingJoinRequests$.subscribe(
+      (requests) => (this.nb_join_requests = requests.length)
+    );
+
     this.agendaDysposSubscription = this.agendaSvc.agendaDyspos$.subscribe(
       (agendaDyspos) => {
         const today = new Date().getTime();
@@ -170,6 +179,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
     this.invitationsSubscription?.unsubscribe();
     this.friendsSubscrition?.unsubscribe();
     this.agendaDysposSubscription?.unsubscribe();
+    this.joinRequestsSubscription?.unsubscribe();
   }
 
   /**

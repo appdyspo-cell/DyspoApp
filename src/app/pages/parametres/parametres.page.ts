@@ -34,6 +34,7 @@ import {
   getValue,
 } from '@angular/fire/remote-config';
 import { ProfilePage } from '../profile/profile.page';
+import { REFERRAL_TIERS, ReferralService } from 'src/app/services/referral.service';
 
 @Component({
     selector: 'app-parametres',
@@ -109,8 +110,25 @@ export class ParametresPage implements OnInit {
     },
     tagline: '',
   };
+  /** Palier de parrainage affiché sur le bloc Mes récompenses (ex. « Bronze · 2 filleuls ») */
+  rewardsTierLabel = '';
+
   openRewards() {
     this.navCtrl.navigateForward('/rewards');
+  }
+
+  /** Lit le parrainage (mis en cache par le service) ; sans réseau, le badge reste masqué */
+  private async loadRewardsTier() {
+    try {
+      const me = await this.referralSvc.getMyReferral();
+      const count = me?.count ?? 0;
+      const tier = [...REFERRAL_TIERS].reverse().find((t) => count >= t.min);
+      this.rewardsTierLabel = tier
+        ? `${tier.label} · ${count} filleul${count > 1 ? 's' : ''}`
+        : '';
+    } catch {
+      this.rewardsTierLabel = '';
+    }
   }
 
   constructor(
@@ -125,7 +143,8 @@ export class ParametresPage implements OnInit {
     private modalCtrl: ModalController,
     private utils: UtilsService,
     private cdr: ChangeDetectorRef,
-    private remoteConfig: RemoteConfig
+    private remoteConfig: RemoteConfig,
+    private referralSvc: ReferralService
   ) {}
 
   private async loadAppVersion() {
@@ -165,6 +184,7 @@ export class ParametresPage implements OnInit {
   ionViewWillEnter() {
     this.loadInfos();
     this.profile?.reload();
+    this.loadRewardsTier();
   }
 
   ngOnDestroy() {

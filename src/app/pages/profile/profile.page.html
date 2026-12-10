@@ -10,24 +10,27 @@
   </div>
 </div>
 
-<!-- Bandeau profil centré -->
-<div class="profile-banner" tappable (click)="changeAvatar()">
-  <div class="profile-avatar-wrapper">
-    <ion-avatar class="profile-avatar">
-      <img [src]="user.avatarPath || defaultAvatar" />
-    </ion-avatar>
-    <div class="camera-badge">
-      <ion-icon name="camera-outline"></ion-icon>
-    </div>
+<!-- Carte profil : photo, nom, email, statut du jour -->
+<div class="set-card pf-card">
+  <div class="pf-avatar" tappable (click)="changeAvatar()" [ngClass]="'pf-ring-' + (todayStatus || 'UNDEFINED')">
+    <img [src]="user.avatarPath || defaultAvatar" alt="" />
+    <span class="pf-cam"><ion-icon name="camera"></ion-icon></span>
   </div>
-  <h2 class="profile-name">{{user.firstname}} {{user.lastname | uppercase}}</h2>
-  <p class="profile-email">{{user.email}}</p>
+  <div class="pf-who">
+    <div class="pf-name">{{ user.firstname }} {{ user.lastname }}</div>
+    <div class="pf-mail">{{ user.email }}</div>
+    <span class="pf-status" *ngIf="todayStatusLabel" [ngClass]="'pf-status-' + todayStatus">
+      <i></i>{{ todayStatusLabel }}
+    </span>
+  </div>
+  <button class="pf-edit" type="button" (click)="editing = !editing">
+    {{ editing ? 'Fermer' : 'Modifier' }}
+  </button>
 </div>
 
-<!-- Formulaire -->
-<ion-card>
+<!-- Modification des informations (ouverte avec « Modifier ») -->
+<div class="set-card pf-form" *ngIf="editing">
   <ion-list lines="none" class="ion-no-padding">
-
     <ion-item lines="none">
       <ion-input
         label="Nom *"
@@ -88,7 +91,7 @@
 
     <ion-item lines="none">
       <ion-select
-        label="Zone"
+        label="Zone scolaire"
         [(ngModel)]="user.geo_zone"
         (ionChange)="getAcademies()"
         placeholder="Sélectionnez une zone"
@@ -100,75 +103,69 @@
     </ion-item>
 
     <div class="academies-note">
-      <ion-note>{{academies}}</ion-note>
+      <ion-note>{{ academies }}</ion-note>
     </div>
-
-    <ion-item lines="none">
-      <ion-toggle
-        style="color: var(--d-brand)"
-        [(ngModel)]="user.with_kids"
-        slot="end"
-      ></ion-toggle>
-      <ion-label>J'ai des enfants</ion-label>
-    </ion-item>
-
-    <div *ngIf="user.with_kids" class="custody-section">
-      <ion-label class="custody-label">
-        Jours de garde <ion-text color="medium">(sur 2 semaines)</ion-text>
-      </ion-label>
-      <div class="custody-week-label">Semaine 1 <span class="week-hint">(semaine actuelle)</span></div>
-      <div class="custody-week">
-        <div
-          *ngFor="let day of weekDays; let i = index"
-          class="day-bubble"
-          [class.selected]="custodyDays[i]"
-          (click)="toggleCustodyDay(i)"
-        >{{ day }}</div>
-      </div>
-      <div class="custody-week-label">Semaine 2 <span class="week-hint">(semaine prochaine)</span></div>
-      <div class="custody-week">
-        <div
-          *ngFor="let day of weekDays; let i = index"
-          class="day-bubble"
-          [class.selected]="custodyDays[i + 7]"
-          (click)="toggleCustodyDay(i + 7)"
-        >{{ day }}</div>
-      </div>
-
-      <div class="custody-legend">
-        <span class="legend-dot dot-blue"></span> Avec enfants
-      </div>
-
-      <ion-button
-        expand="block"
-        class="dyspo-button"
-        color="tertiary"
-        (click)="saveCustodySchedule()"
-        [disabled]="isSavingSchedule"
-      >
-        <ion-spinner *ngIf="isSavingSchedule" name="dots" slot="start"></ion-spinner>
-        {{ isSavingSchedule ? 'Enregistrement…' : 'Appliquer au calendrier' }}
-      </ion-button>
-    </div>
-
-    <ion-item lines="none">
-      <ion-label mode="md" position="stacked">Mot de passe</ion-label>
-      <ion-button slot="end" (click)="resetPw()">Changer</ion-button>
-    </ion-item>
-
   </ion-list>
-</ion-card>
 
-<!-- Bouton sauvegarder -->
-<div class="d-flex ion-justify-content-center">
-  <ion-button
-    fill="solid"
-    (click)="save()"
-    mode="ios"
-    color="tertiary"
-    class="dyspo-button"
-  >
+  <ion-button expand="block" class="pf-save" (click)="save()">
     <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-    Sauvegarder
+    Enregistrer
   </ion-button>
+</div>
+
+<!-- Contenu fourni par la page Paramètres (bloc Mes récompenses) -->
+<ng-content></ng-content>
+
+<!-- Famille : enfants et garde alternée -->
+<div class="set-section">Famille</div>
+<div class="set-card">
+  <div class="set-row">
+    <span class="set-ic"><ion-icon name="people-outline"></ion-icon></span>
+    <div class="set-text">
+      <div class="t">J'ai des enfants</div>
+      <div class="s" *ngIf="zoneLabel">{{ zoneLabel }} · vacances scolaires affichées</div>
+    </div>
+    <ion-toggle
+      aria-label="J'ai des enfants"
+      [(ngModel)]="user.with_kids"
+      (ionChange)="onWithKidsChange()"
+      [disabled]="isSavingKids"
+    ></ion-toggle>
+  </div>
+
+  <div *ngIf="user.with_kids" class="custody-section">
+    <div class="custody-label">Jours de garde <span>(sur 2 semaines)</span></div>
+    <div class="custody-week-label">Semaine 1 <span class="week-hint">· actuelle</span></div>
+    <div class="custody-week">
+      <div
+        *ngFor="let day of weekDays; let i = index"
+        class="day-bubble"
+        [class.selected]="custodyDays[i]"
+        (click)="toggleCustodyDay(i)"
+      >{{ day }}</div>
+    </div>
+    <div class="custody-week-label">Semaine 2 <span class="week-hint">· prochaine</span></div>
+    <div class="custody-week">
+      <div
+        *ngFor="let day of weekDays; let i = index"
+        class="day-bubble"
+        [class.selected]="custodyDays[i + 7]"
+        (click)="toggleCustodyDay(i + 7)"
+      >{{ day }}</div>
+    </div>
+
+    <div class="custody-legend">
+      <span class="legend-dot dot-blue"></span> Avec enfants
+    </div>
+
+    <ion-button
+      expand="block"
+      class="pf-apply"
+      (click)="saveCustodySchedule()"
+      [disabled]="isSavingSchedule"
+    >
+      <ion-spinner *ngIf="isSavingSchedule" name="dots" slot="start"></ion-spinner>
+      {{ isSavingSchedule ? 'Enregistrement…' : 'Appliquer au calendrier' }}
+    </ion-button>
+  </div>
 </div>

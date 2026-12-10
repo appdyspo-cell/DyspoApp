@@ -33,6 +33,11 @@ ion-header {
   background: var(--d-brand-dark);
   color: var(--d-text-inverse);
   box-shadow: var(--d-shadow-md);
+
+  // Le style général des paragraphes les mettait en gris : textes en blanc sur le bloc
+  p {
+    color: var(--d-text-inverse);
+  }
 }
 
 .rw-hero-top {
