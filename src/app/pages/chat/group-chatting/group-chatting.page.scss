@@ -12,9 +12,9 @@
   // En-tête de la couleur du type d'événement
   // (color="primary" impose sa couleur : on passe par la part "background")
   &[data-event-type] ion-toolbar::part(background) { background: #f95812; }
-  &[data-event-type='NOKIDS'] ion-toolbar::part(background) { background: #29984e; }
-  &[data-event-type='KIDS'] ion-toolbar::part(background) { background: #2d718a; }
-  &[data-event-type='FREE'] ion-toolbar::part(background) { background: #cc9b0b; }
+  &[data-event-type='NOKIDS'] ion-toolbar::part(background) { background: var(--d-dyspo-dark); } // vert des événements sans enfants
+  &[data-event-type='KIDS'] ion-toolbar::part(background) { background: var(--d-dyspo-kids); } // bleu des événements avec enfants
+  &[data-event-type='FREE'] ion-toolbar::part(background) { background: #f5c842; } // jaune des événements avec ou sans
 
   .wa-header-avatar {
     width: 38px;
