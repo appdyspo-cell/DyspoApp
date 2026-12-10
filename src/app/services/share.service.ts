@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { Functions, httpsCallable } from '@angular/fire/functions';
 import {
   Firestore,
@@ -11,7 +11,15 @@ import {
   updateDoc,
 } from '@angular/fire/firestore';
 import { Share } from '@capacitor/share';
+import { isAfter, parseISO } from 'date-fns';
+import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 import { AgendaEvent, JoinRequest } from '../models/models';
+
+/** Demande de participation en attente sur un événement que je gère (liste des notifications) */
+export interface PendingJoinRequest {
+  event: AgendaEvent;
+  request: JoinRequest;
+}
 
 /** Aperçu renvoyé par la fonction getSharedEvent (jamais l'adresse ni la liste des participants) */
 export interface SharedEventPreview {
@@ -43,7 +51,82 @@ export const SHARE_BASE_URL = 'https://hello.dyspo.app/e/';
   providedIn: 'root',
 })
 export class ShareService {
-  constructor(private firestore: Firestore, private functions: Functions) {}
+  constructor(
+    private firestore: Firestore,
+    private functions: Functions,
+    private zone: NgZone
+  ) {}
+
+  // ── Demandes en attente sur mes événements (notifications) ─────────────────
+  private pendingSubject = new BehaviorSubject<PendingJoinRequest[]>([]);
+  /** Toutes les demandes en attente sur les événements à venir que je peux gérer */
+  pendingJoinRequests$: Observable<PendingJoinRequest[]> = this.pendingSubject.asObservable();
+  private pendingWatchers = new Map<string, () => void>();
+  private pendingByEvent = new Map<string, PendingJoinRequest[]>();
+  private pendingEventsSub?: Subscription;
+  private pendingEvents = new Map<string, AgendaEvent>();
+
+  /**
+   * Écoute les demandes de participation des événements à venir que je gère
+   * (admin ou éditeur, événement partagé). Appelé à la connexion.
+   */
+  watchMyJoinRequests(uid: string, events$: Observable<AgendaEvent[]>) {
+    this.stopWatchingMyJoinRequests();
+    this.pendingEventsSub = events$.subscribe((events) => {
+      const now = new Date();
+      const wanted = new Map<string, AgendaEvent>();
+      for (const ev of events) {
+        if (!ev?.uid || !this.canManage(ev, uid)) continue;
+        if (!ev.share_token && !ev.is_multi) continue;
+        if (ev.endISO && !isAfter(parseISO(ev.endISO), now)) continue;
+        wanted.set(ev.uid, ev);
+      }
+      this.pendingEvents = wanted;
+      // Arrêter les écoutes des événements qui ne sont plus concernés
+      for (const [id, stop] of this.pendingWatchers) {
+        if (!wanted.has(id)) {
+          stop();
+          this.pendingWatchers.delete(id);
+          this.pendingByEvent.delete(id);
+        }
+      }
+      // Démarrer les nouvelles écoutes, mettre à jour l'événement des autres
+      for (const [id, ev] of wanted) {
+        if (!this.pendingWatchers.has(id)) {
+          this.pendingWatchers.set(
+            id,
+            this.watchJoinRequests(id, (requests) => {
+              const current = this.pendingEvents.get(id) ?? ev;
+              this.pendingByEvent.set(id, requests.map((request) => ({ event: current, request })));
+              this.emitPending();
+            })
+          );
+        } else {
+          const list = this.pendingByEvent.get(id);
+          if (list) this.pendingByEvent.set(id, list.map((p) => ({ ...p, event: ev })));
+        }
+      }
+      this.emitPending();
+    });
+  }
+
+  stopWatchingMyJoinRequests() {
+    this.pendingEventsSub?.unsubscribe();
+    this.pendingEventsSub = undefined;
+    this.pendingWatchers.forEach((stop) => stop());
+    this.pendingWatchers.clear();
+    this.pendingByEvent.clear();
+    this.pendingEvents.clear();
+    this.pendingSubject.next([]);
+  }
+
+  private emitPending() {
+    const all: PendingJoinRequest[] = [];
+    this.pendingByEvent.forEach((list) => all.push(...list));
+    all.sort((a, b) => (b.request.created_ms ?? 0) - (a.request.created_ms ?? 0));
+    // Les rappels onSnapshot peuvent arriver hors de la zone Angular : on y revient pour rafraîchir l'écran
+    this.zone.run(() => this.pendingSubject.next(all));
+  }
 
   /** L'admin et les éditeurs peuvent toujours partager ; les autres si le partage est autorisé */
   canShare(ev: AgendaEvent, uid: string | undefined): boolean {

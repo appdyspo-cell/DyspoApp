@@ -6,6 +6,7 @@ import { AgendaEventInfoComponent } from 'src/app/components/agenda-event-info/a
 import { AgendaEvent, Friend, FriendStatus } from 'src/app/models/models';
 import { AgendaService } from 'src/app/services/agenda.service';
 import { FriendsService } from 'src/app/services/friends.service';
+import { PendingJoinRequest, ShareService } from 'src/app/services/share.service';
 
 @Component({
     selector: 'app-notifications-list',
@@ -16,15 +17,18 @@ import { FriendsService } from 'src/app/services/friends.service';
 export class NotificationsListPage implements OnInit {
   invitations: AgendaEvent[] = [];
   friendsSuggested: Friend[] = [];
+  joinRequests: PendingJoinRequest[] = [];
   defaultImage = 'assets/logo.svg';
   private invitationsSub!: Subscription;
   private friendsSub!: Subscription;
+  private joinRequestsSub?: Subscription;
 
   constructor(
     private modalCtrl: ModalController,
     private navCtrl: NavController,
     private agendaSvc: AgendaService,
-    private friendsSvc: FriendsService
+    private friendsSvc: FriendsService,
+    private shareSvc: ShareService
   ) {}
 
   ngOnInit() {
@@ -40,11 +44,16 @@ export class NotificationsListPage implements OnInit {
     this.friendsSub = this.friendsSvc.friends$.subscribe((friends) => {
       this.friendsSuggested = friends.filter(f => f.friend_status === FriendStatus.SUGGESTED);
     });
+
+    this.joinRequestsSub = this.shareSvc.pendingJoinRequests$.subscribe((requests) => {
+      this.joinRequests = requests;
+    });
   }
 
   ionViewWillLeave() {
     if (this.invitationsSub) this.invitationsSub.unsubscribe();
     if (this.friendsSub) this.friendsSub.unsubscribe();
+    this.joinRequestsSub?.unsubscribe();
   }
 
   openFriendRequests() {
@@ -53,6 +62,20 @@ export class NotificationsListPage implements OnInit {
     // seul endroit fiable pour le consommer.
     this.friendsSvc.pendingOpenSegment = 'suggestions';
     this.navCtrl.navigateForward('/tabs/friends');
+  }
+
+  /** Ouvre l'événement : la demande s'y trouve avec Accepter / Refuser */
+  async openJoinRequest(p: PendingJoinRequest) {
+    const modal = await this.modalCtrl.create({
+      component: AgendaEventInfoComponent,
+      componentProps: {
+        agendaEvent: p.event,
+        isInvitation: false,
+        isMulti: p.event.is_multi,
+      },
+    });
+    modal.present();
+    await modal.onWillDismiss();
   }
 
   async openAgendaEventInfo(agendaEvent: AgendaEvent) {

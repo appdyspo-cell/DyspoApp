@@ -18,6 +18,7 @@ import { AppUser } from './models/models';
 import { AgendaEventInfoComponent } from './components/agenda-event-info/agenda-event-info.component';
 import { SharedEventComponent } from './components/shared-event/shared-event.component';
 import { ReferralService } from './services/referral.service';
+import { ShareService } from './services/share.service';
 import { CustodyRenewalModalComponent, CustodyRenewalResult } from './components/custody-renewal/custody-renewal-modal.component';
 import { CalendarOnboardingModalComponent, CalendarOnboardingResult } from './components/calendar-onboarding/calendar-onboarding-modal.component';
 import { RemoteConfig, fetchAndActivate, getValue } from '@angular/fire/remote-config';
@@ -52,7 +53,8 @@ export class AppComponent {
     private chatSvc: ChatService,
     private notificationSvc: NotificationService,
     private utils: UtilsService,
-    private referralSvc: ReferralService
+    private referralSvc: ReferralService,
+    private shareSvc: ShareService
   ) {
     const that = this;
     // window.onerror = function (msg, url, lineNo, columnNo, error) {
@@ -467,6 +469,8 @@ export class AppComponent {
     this.agendaSvc.initService(uid);
     this.chatSvc.initService(uid);
     this.notificationSvc.initService(uid);
+    // Demandes de participation sur mes événements → liste des notifications
+    this.shareSvc.watchMyJoinRequests(uid, this.agendaSvc.agendaEvents$);
 
     if (this.platform.is('ios') || this.platform.is('android')) {
       try {
@@ -482,6 +486,7 @@ export class AppComponent {
     this.friendsSvc.unsubscribeAllAfterLogoutEvent();
     this.agendaSvc.unsubscribeAllAfterLogoutEvent();
     this.chatSvc.unsubscribeAllAfterLogoutEvent();
+    this.shareSvc.stopWatchingMyJoinRequests();
     //this.notifSvc.unsubscribeAllAfterLogoutEvent();
   }
 
