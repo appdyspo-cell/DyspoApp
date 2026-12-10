@@ -309,6 +309,19 @@
       >
     </div>
   </ion-card>
+  <ion-card *ngIf="is_multi">
+    <div class="checkbox-row">
+      <ion-checkbox [(ngModel)]="shareAllowed" labelPlacement="end"
+        >Autoriser le partage de l'événement</ion-checkbox
+      >
+    </div>
+    <div class="share-link-row" *ngIf="canDisableLink">
+      <ion-button fill="outline" size="small" class="btn-disable-link" (click)="disableShareLink()">
+        <ion-icon name="unlink-outline" slot="start"></ion-icon>
+        Désactiver le lien
+      </ion-button>
+    </div>
+  </ion-card>
   <ion-card *ngIf="!is_multi">
     <div class="checkbox-row">
       <ion-checkbox [(ngModel)]="allCanSeeTitle" labelPlacement="end"

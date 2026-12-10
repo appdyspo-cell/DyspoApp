@@ -1,0 +1,354 @@
+ion-header {
+  h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: var(--d-text-primary);
+  }
+}
+
+.rw-content {
+  --background: var(--d-surface-0);
+}
+
+.rw-loading,
+.rw-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--d-space-3);
+  padding: var(--d-space-12) var(--d-space-6);
+  color: var(--d-text-secondary);
+  text-align: center;
+
+  ion-icon { font-size: 40px; color: var(--d-text-tertiary); }
+}
+
+// ── Compteur ─────────────────────────────────────────────────────────────────
+.rw-hero {
+  margin: var(--d-space-4);
+  padding: var(--d-space-5) var(--d-space-5) var(--d-space-4);
+  border-radius: var(--d-radius-2xl);
+  background: var(--d-brand-dark);
+  color: var(--d-text-inverse);
+  box-shadow: var(--d-shadow-md);
+}
+
+.rw-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.rw-hero-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.rw-hero-count {
+  margin: 2px 0 0;
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.rw-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--d-radius-pill);
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.2);
+
+  &--BRONZE { background: #f3d9b1; color: #7a4a12; }
+  &--SILVER { background: #e4e8ef; color: #4a5260; }
+  &--GOLD   { background: var(--d-free); color: #5c4400; }
+}
+
+.rw-progress {
+  height: 10px;
+  margin-top: var(--d-space-4);
+  border-radius: var(--d-radius-pill);
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.rw-progress-bar {
+  height: 100%;
+  border-radius: var(--d-radius-pill);
+  background: var(--d-dyspo);
+  transition: width 600ms var(--d-ease);
+}
+
+.rw-progress-label {
+  margin: var(--d-space-2) 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rw-people {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--d-space-3);
+}
+
+.rw-avatars {
+  display: flex;
+
+  .rw-av + .rw-av { margin-left: -8px; }
+}
+
+.rw-av {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--d-brand-dark);
+  background: var(--d-brand-light) center / cover no-repeat;
+  color: var(--d-brand-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+
+  &--sm {
+    width: 36px;
+    height: 36px;
+    border-color: var(--d-surface-1);
+    box-shadow: 0 0 0 2px var(--d-surface-3);
+  }
+}
+
+.rw-pending {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+// ── Cartes ───────────────────────────────────────────────────────────────────
+.rw-card {
+  margin: 0 var(--d-space-4) var(--d-space-3);
+  padding: var(--d-space-4);
+  border-radius: var(--d-radius-xl);
+  background: var(--d-surface-1);
+  box-shadow: var(--d-shadow-xs);
+}
+
+.rw-card-title {
+  margin: 0 0 var(--d-space-3);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--d-text-tertiary);
+}
+
+.rw-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-2);
+  padding: 12px var(--d-space-3);
+  border: 1.5px dashed var(--d-brand);
+  border-radius: var(--d-radius-md);
+  background: var(--d-brand-light);
+  color: var(--d-text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+
+  ion-icon { font-size: 20px; color: var(--d-brand-dark); flex-shrink: 0; }
+  span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  em { font-style: normal; font-size: 0.85rem; color: var(--d-brand-dark); }
+}
+
+.rw-share-btn {
+  margin: var(--d-space-3) 0 0;
+  height: 48px;
+  --background: var(--d-brand-dark);
+  --background-activated: var(--d-brand);
+  --border-radius: var(--d-radius-pill);
+  --box-shadow: none;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+// ── Paliers ──────────────────────────────────────────────────────────────────
+.rw-tier {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+  padding: 10px 0;
+
+  & + & { border-top: 1px solid var(--d-surface-3); }
+}
+
+.rw-tier-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+
+  &--BRONZE { background: #fbeedd; color: #a0611c; }
+  &--SILVER { background: var(--d-surface-2); color: #5a6476; }
+  &--GOLD   { background: var(--d-free-light); color: #a67c00; }
+}
+
+.rw-tier-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong { font-size: 0.95rem; font-weight: 800; color: var(--d-text-primary); }
+  span { font-size: 0.82rem; color: var(--d-text-secondary); }
+}
+
+.rw-soon {
+  font-style: normal;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: var(--d-radius-pill);
+  background: var(--d-surface-2);
+  color: var(--d-text-tertiary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.rw-tier-state {
+  font-size: 22px;
+  color: var(--d-text-tertiary);
+}
+
+.rw-tier--done .rw-tier-state { color: var(--d-dyspo-dark); }
+
+// ── Filleuls en attente ─────────────────────────────────────────────────────
+.rw-person {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+  padding: 6px 0;
+}
+
+.rw-person-name {
+  flex: 1;
+  font-weight: 700;
+  color: var(--d-text-primary);
+}
+
+.rw-person-state {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: var(--d-radius-pill);
+  background: var(--d-free-light);
+  color: #8a6a00;
+}
+
+.rw-hint {
+  margin: var(--d-space-2) 0 0;
+  font-size: 0.8rem;
+  color: var(--d-text-tertiary);
+  line-height: 1.4;
+}
+
+// ── Badges ───────────────────────────────────────────────────────────────────
+.rw-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--d-space-2);
+  margin-bottom: var(--d-space-4);
+}
+
+.rw-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--d-space-3);
+  border-radius: var(--d-radius-md);
+  background: var(--d-surface-2);
+
+  strong { font-size: 1.5rem; font-weight: 900; color: var(--d-text-primary); }
+  span { font-size: 0.75rem; color: var(--d-text-secondary); text-align: center; }
+}
+
+.rw-badges {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--d-space-3) var(--d-space-1);
+}
+
+.rw-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--d-text-secondary);
+  line-height: 1.2;
+
+  &--locked { opacity: 0.45; }
+}
+
+.rw-badge-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+
+  .rw-badge--locked & {
+    background: var(--d-surface-2) !important;
+    color: var(--d-text-tertiary) !important;
+  }
+}
+
+.rw-tone--kids    { background: var(--d-dyspo-kids-light); color: var(--d-dyspo-kids-dark); }
+.rw-tone--dyspo   { background: var(--d-dyspo-light); color: #2f9b58; }
+.rw-tone--free    { background: var(--d-free-light); color: #a67c00; }
+.rw-tone--brand   { background: var(--d-brand-light); color: var(--d-brand-dark); }
+.rw-tone--nodyspo { background: var(--d-no-dyspo-light); color: var(--d-no-dyspo); }
+
+// ── Comment ça marche ───────────────────────────────────────────────────────
+.rw-how {
+  margin-bottom: var(--d-space-8);
+}
+
+.rw-step {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+  padding: 6px 0;
+  font-size: 0.9rem;
+  color: var(--d-text-secondary);
+
+  span {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--d-brand-light);
+    color: var(--d-brand-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+}

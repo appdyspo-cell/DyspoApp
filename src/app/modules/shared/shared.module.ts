@@ -19,6 +19,8 @@ import { AlphabetScrollComponent } from 'src/app/components/alphabet-scroll/alph
 import { HelperComponent } from 'src/app/components/helper/helper.component';
 import { FriendProfileComponent } from 'src/app/components/friend-profile/friend-profile.component';
 import { StatusPickerComponent } from 'src/app/calendar/components/status-picker.component';
+import { WeekendSuggestionComponent } from 'src/app/components/weekend-suggestion/weekend-suggestion.component';
+import { SharedEventComponent } from 'src/app/components/shared-event/shared-event.component';
 
 @NgModule({
   declarations: [
@@ -34,6 +36,8 @@ import { StatusPickerComponent } from 'src/app/calendar/components/status-picker
     HelperComponent,
     FriendProfileComponent,
     StatusPickerComponent,
+    WeekendSuggestionComponent,
+    SharedEventComponent,
   ],
   imports: [
     CommonModule,
@@ -55,6 +59,8 @@ import { StatusPickerComponent } from 'src/app/calendar/components/status-picker
     HelperComponent,
     FriendProfileComponent,
     StatusPickerComponent,
+    WeekendSuggestionComponent,
+    SharedEventComponent,
   ],
   schemas: [NO_ERRORS_SCHEMA],
 })

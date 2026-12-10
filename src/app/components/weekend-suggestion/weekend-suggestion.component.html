@@ -1,0 +1,84 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-title>Ce week-end</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" aria-label="Fermer">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ws-content" [class.ws-kids]="day && isKidsDay(day)">
+  <div *ngIf="loading" class="ws-loading">
+    <ion-spinner name="crescent"></ion-spinner>
+  </div>
+
+  <ng-container *ngIf="!loading && day as d">
+    <!-- Choix du jour -->
+    <div class="ws-days" *ngIf="days.length > 1">
+      <button
+        *ngFor="let wd of days; let i = index"
+        class="ws-day"
+        [class.ws-day--on]="i === dayIndex"
+        (click)="selectDay(i)"
+      >
+        <span class="ws-day-name">{{ wd.label }}</span>
+        <span class="ws-day-count">{{ countLabel(wd) }}</span>
+      </button>
+    </div>
+
+    <div class="ws-busy" *ngIf="d.myEvents.length > 0">
+      <ion-icon name="information-circle-outline"></ion-icon>
+      <span>Tu as déjà « {{ d.myEvents[0].title || 'un événement' }} » ce jour-là</span>
+    </div>
+
+    <!-- Idées rapides -->
+    <p class="ws-section">Idée rapide</p>
+    <div class="ws-ideas">
+      <button
+        *ngFor="let it of ideas"
+        class="ws-idea"
+        [class.ws-idea--on]="it === idea"
+        (click)="idea = it"
+      >
+        <ion-icon [name]="it.icon"></ion-icon>
+        <span>{{ it.label }}</span>
+      </button>
+    </div>
+    <p class="ws-section">Qui inviter ?</p>
+
+    <!-- Amis dyspo -->
+    <div class="ws-friends" *ngIf="d.friends.length > 0">
+      <button class="ws-friend" *ngFor="let f of d.friends" (click)="toggle(f.uid)">
+        <img
+          class="ws-avatar"
+          [src]="f.avatarPath"
+          (error)="$any($event.target).src = defaultAvatar"
+          [class.ws-avatar--kids]="f.status === UserDyspoStatus.DYSPOWITHKIDS"
+        />
+        <span class="ws-name">{{ f.firstname }}</span>
+        <span
+          class="ws-pill"
+          [class.ws-pill--kids]="f.status === UserDyspoStatus.DYSPOWITHKIDS"
+        >{{ f.status === UserDyspoStatus.DYSPOWITHKIDS ? 'avec kids' : 'dyspo' }}</span>
+        <ion-icon
+          class="ws-check"
+          [class.ws-check--on]="selected.has(f.uid)"
+          [name]="selected.has(f.uid) ? 'checkmark-circle' : 'ellipse-outline'"
+        ></ion-icon>
+      </button>
+    </div>
+
+    <div class="ws-empty" *ngIf="d.friends.length === 0">
+      <img src="assets/img/user.jpg" alt="" />
+      <p>Aucun ami n'a encore indiqué être dyspo ce jour-là.<br />Tu peux quand même proposer quelque chose !</p>
+    </div>
+
+  </ng-container>
+</ion-content>
+
+<ion-footer class="ion-no-border ws-footer" *ngIf="!loading" [class.ws-kids]="day && isKidsDay(day)">
+  <button class="ws-create" (click)="create()">{{ createLabel }}</button>
+  <p class="ws-hint">Tu pourras ajuster l'heure, le lieu et le titre avant d'envoyer</p>
+</ion-footer>

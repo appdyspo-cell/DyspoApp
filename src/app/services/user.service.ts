@@ -23,6 +23,16 @@ import { AuthService } from './auth.service';
 import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 import { LoggerService } from './logger.service';
 
+/** Champs de users/{uid} écrits uniquement par les fonctions serveur */
+const SERVER_MANAGED_USER_FIELDS = [
+  'avg_rates',
+  'nb_rates',
+  'referral_code',
+  'referred_by',
+  'referral_validated',
+  'referral_count',
+];
+
 @Injectable({
   providedIn: 'root',
 })
@@ -106,6 +116,11 @@ export class UserService {
   async updateUser(appUser: AppUser) {
     this.logger.logDebug('Update User');
     const appUserClone: Partial<AppUser> = { ...appUser };
+    // Champs écrits par le serveur (parrainage) : une copie locale périmée serait refusée
+    // par les règles Firestore → on ne les renvoie jamais.
+    for (const key of SERVER_MANAGED_USER_FIELDS) {
+      delete (appUserClone as any)[key];
+    }
     const ref = doc(this.firestore, `users/${appUser.uid}`);
     await updateDoc(ref, appUserClone);
   }

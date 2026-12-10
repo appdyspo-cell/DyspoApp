@@ -102,6 +102,19 @@
           </div>
         </div>
 
+        <!-- ── Demandes de participation (lien de partage) ──────────────── -->
+        <div class="ev-requests" *ngIf="canManage && joinRequests.length > 0">
+          <div class="ev-participants-label">Demandes de participation</div>
+          <div class="ev-request" *ngFor="let r of joinRequests">
+            <img [src]="r.avatarPath || defaultAvatar" class="ev-request-avatar" />
+            <span class="ev-request-name">{{ r.firstname || 'Quelqu\'un' }}</span>
+            <ion-button size="small" fill="outline" color="medium" [disabled]="answering === r.uid"
+              (click)="answerRequest(r, false)">Refuser</ion-button>
+            <ion-button size="small" class="ev-request-accept" [disabled]="answering === r.uid"
+              (click)="answerRequest(r, true)">Accepter</ion-button>
+          </div>
+        </div>
+
         <!-- ── Participants strip ──────────────────────────────────────── -->
         <div class="ev-participants-section" *ngIf="isMulti">
           <div class="ev-participants-label">Participants</div>
@@ -180,6 +193,9 @@
         <ion-list>
           <ion-item *ngIf="allowEdit" tappable (click)="editEvent()" lines="full">
             <ion-text>Éditer l'événement</ion-text>
+          </ion-item>
+          <ion-item *ngIf="canShare" tappable (click)="shareEvent()" lines="full">
+            <ion-text>Partager l'événement</ion-text>
           </ion-item>
           <ion-item tappable (click)="quitEvent()" lines="none">
             <ion-text>Supprimer l'événement</ion-text>

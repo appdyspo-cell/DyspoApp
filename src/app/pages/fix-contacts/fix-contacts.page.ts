@@ -15,6 +15,7 @@ import { FriendsService } from 'src/app/services/friends.service';
 import { LoggerService } from 'src/app/services/logger.service';
 import { UserService } from 'src/app/services/user.service';
 import { UtilsService } from 'src/app/services/utils.service';
+import { ReferralService } from 'src/app/services/referral.service';
 import { environment } from 'src/environments/environment';
 
 type ContactGroup = { letter: string; contacts: AppDeviceContact[] };
@@ -63,6 +64,7 @@ export class FixContactsPage implements AfterViewInit, OnDestroy {
   private destroyed = false;
 
   constructor(
+    private referralSvc: ReferralService,
     private userSvc: UserService,
     private utils: UtilsService,
     private friendsSvc: FriendsService,
@@ -241,11 +243,11 @@ export class FixContactsPage implements AfterViewInit, OnDestroy {
   }
 
   async shareApp() {
-    await Share.share({
-      text: "Rejoins moi sur dyspo! Installe l'application dyspo!, crée un compte et n'oublie pas de me demander en ami.",
-
-      url: environment.stores_url,
-    });
+    // Lien personnel de parrainage (prénom + email pré-remplis à l'inscription)
+    const shared = await this.referralSvc.shareInvite().catch(() => false);
+    if (!shared) {
+      await Share.share({ url: environment.stores_url });
+    }
   }
 
   trackByLetter(_: number, group: ContactGroup) {

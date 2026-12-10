@@ -300,16 +300,18 @@
 // ── Footer / Input ────────────────────────────────────────────────────────────
 
 .wa-footer {
-  background: var(--d-surface-2);
-  // Une seule marge « zone système » (barre de gestes iOS, boutons Android),
-  // ici sur le conteneur. Les marges ajoutées par Ionic (ion-footer) et par la
-  // règle globale `ion-footer ion-toolbar` sont neutralisées ci-dessous : sinon
-  // elles s'additionnaient et laissaient un vide sous le champ.
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  // Pas de fond ni de marge sur le conteneur : à la sortie de la discussion, Ionic
+  // fait glisser le contenu du pied de page mais pas le conteneur lui-même, qui
+  // restait alors posé sur la barre d'onglets et la masquait jusqu'à la fin de
+  // l'animation. Fond et marge « zone système » sont donc portés par la barre de saisie.
+  background: transparent;
+  padding-bottom: 0;
 }
 
 .wa-footer .wa-input-toolbar {
-  padding-bottom: 0 !important;
+  // Une seule marge « zone système » (barre de gestes iOS, boutons Android) ;
+  // le fond de la barre (--background) couvre aussi cette marge.
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
 }
 
 .wa-input-toolbar {

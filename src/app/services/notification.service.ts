@@ -31,6 +31,7 @@ import { Device } from '@capacitor/device';
 import { format, isSameDay, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { AgendaEventInfoComponent } from '../components/agenda-event-info/agenda-event-info.component';
+import { WeekendSuggestionComponent } from '../components/weekend-suggestion/weekend-suggestion.component';
 import { ModalController, NavController } from '@ionic/angular';
 import { environment } from 'src/environments/environment';
 
@@ -99,6 +100,15 @@ export class NotificationService {
               break;
             case NotifSubject.INVITE:
               this.goToFriends();
+              break;
+            case NotifSubject.JOIN_REQUEST:
+              this.openEvent(data['info']);
+              break;
+            case NotifSubject.WEEKEND:
+              this.zone.run(() => this.openWeekendSuggestion(data));
+              break;
+            case NotifSubject.REFERRAL:
+              this.zone.run(() => this.navCtrl.navigateForward('/rewards'));
               break;
           }
         } catch (err) {}
@@ -352,6 +362,25 @@ export class NotificationService {
     }
   }
 
+  /**
+   * Suggestion du jeudi : ouvre la page « Ce week-end » (choix du jour, des amis
+   * et d'une idée), qui mène ensuite à la création d'événement pré-remplie.
+   */
+  async openWeekendSuggestion(data: any) {
+    const modal = await this.modalCtrl.create({
+      component: WeekendSuggestionComponent,
+      componentProps: { preferredIso: String(data?.['info'] || '') },
+    });
+    await modal.present();
+  }
+
+  /** Paramètres : calcule ma suggestion du week-end et me l'envoie (pour essayer) */
+  async previewWeekendSuggestion(): Promise<{ sent: boolean; reason?: string; title?: string; body?: string }> {
+    const f = httpsCallable(this.functions, 'previewWeekendSuggestion');
+    const res = await f({});
+    return res.data as any;
+  }
+
   goToFriends() {
     const navigationExtras: NavigationExtras = {
       state: {
@@ -387,7 +416,8 @@ export class NotificationService {
         component: AgendaEventInfoComponent,
         componentProps: {
           agendaEvent: eventFetched,
-          isInvitation: true,
+          // Invitation seulement si je ne suis pas encore participant (demande acceptée, admin…)
+          isInvitation: !eventFetched.members_uid?.includes(this.uid),
           isMulti: eventFetched.is_multi,
         },
       });

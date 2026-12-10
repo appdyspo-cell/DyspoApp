@@ -115,6 +115,11 @@ const routes: Routes = [
       ),
   },
   {
+    path: 'rewards',
+    loadChildren: () =>
+      import('./pages/rewards/rewards.module').then((m) => m.RewardsPageModule),
+  },
+  {
     path: 'fix-contacts',
     loadChildren: () =>
       import('./pages/fix-contacts/fix-contacts.module').then(

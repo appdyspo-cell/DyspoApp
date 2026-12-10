@@ -1,3 +1,4 @@
+import { ShareService } from 'src/app/services/share.service';
 import { Component, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
@@ -105,6 +106,8 @@ export class CreateEventPage implements OnInit, OnDestroy {
   mode: any;
   uid = '';
   allCanEdit: boolean = false;
+  /** Tous les participants peuvent partager le lien (décoché par défaut) */
+  shareAllowed: boolean = false;
   allCanSeeTitle: boolean = true;
   startTime: any;
   endTime: any;
@@ -147,7 +150,8 @@ export class CreateEventPage implements OnInit, OnDestroy {
     private logger: LoggerService,
     private zone: NgZone,
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController
+    private alertCtrl: AlertController,
+    private shareSvc: ShareService
   ) {
     this.uid = this.userSvc.userInfo?.uid!;
     if ((window as any).google?.maps?.places) {
@@ -172,10 +176,23 @@ export class CreateEventPage implements OnInit, OnDestroy {
             this.router.getCurrentNavigation()?.extras.state?.['is_multi'];
           const preInvitedFriend =
             this.router.getCurrentNavigation()?.extras.state?.['preInvitedFriend'];
+          // Suggestion du jeudi : plusieurs amis déjà invités
+          const preInvitedUids: string[] =
+            this.router.getCurrentNavigation()?.extras.state?.['preInvitedUids'] || [];
           const is_kids =
             this.router.getCurrentNavigation()?.extras.state?.['is_kids'];
-          const dateHPlus1 = this.defaultStart(this.tsInputDate, new Date());
-          const dateHPlus2 = addHours(dateHPlus1, 1);
+          // Page « Ce week-end » : titre, heure et durée de l'idée choisie
+          const navState = this.router.getCurrentNavigation()?.extras.state;
+          const presetTitle: string = navState?.['title'] || '';
+          const presetStart: string | undefined = navState?.['startTime']; // HH:mm
+          const presetHours: number = navState?.['durationHours'] || 1; // 1 h par défaut
+          let dateHPlus1 = this.defaultStart(this.tsInputDate, new Date());
+          if (presetStart) {
+            const [h, min] = presetStart.split(':').map(Number);
+            dateHPlus1 = new Date(this.tsInputDate);
+            dateHPlus1.setHours(h, min || 0, 0, 0);
+          }
+          const dateHPlus2 = addHours(dateHPlus1, presetHours);
           const start_date_day_of_year = getDayOfYear(dateHPlus1);
           const end_date_day_of_year = getDayOfYear(dateHPlus2);
           // const refStart = set(dateHPlus1, {
@@ -229,14 +246,19 @@ export class CreateEventPage implements OnInit, OnDestroy {
           }
 
           const preInvitedUid = preInvitedFriend?.friend_uid || preInvitedFriend?.uid;
+          const invitedUids = Array.from(
+            new Set([...(preInvitedUid ? [preInvitedUid] : []), ...preInvitedUids])
+          ).filter((uid) => uid !== this.uid);
+          // Les amis pré-invités recevront la notification d'invitation à l'enregistrement
+          this.new_members = [...invitedUids];
           this.agendaEvent = {
             admin_uid: this.uid,
             members_uid: [this.uid],
-            members_invited_uid: preInvitedUid ? [preInvitedUid] : [],
+            members_invited_uid: invitedUids,
             uid: 'agev_' + new Date().getTime(),
             startISO: formatISO(dateHPlus1),
             endISO: formatISO(dateHPlus2),
-            title: '',
+            title: presetTitle,
             type: eventType,
             status: AgendaEventStatus.ACTIVE,
             all_can_edit: false,
@@ -321,6 +343,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
           }
 
           this.allCanEdit = this.agendaEvent!.all_can_edit;
+          this.shareAllowed = this.agendaEvent!.share_allowed === true;
           this.allCanSeeTitle = this.agendaEvent!.all_can_see_title;
 
           console.log('Sert min values');
@@ -391,6 +414,38 @@ export class CreateEventPage implements OnInit, OnDestroy {
     this.zone.run(() => {
       this.members = members;
     });
+  }
+
+  /** Lien déjà créé, et je peux le désactiver (admin ou éditeur) */
+  get canDisableLink(): boolean {
+    return (
+      this.mode === 'edit' &&
+      !!this.agendaEvent?.share_token &&
+      this.shareSvc.canManage(this.agendaEvent, this.uid)
+    );
+  }
+
+  async disableShareLink() {
+    const alert = await this.alertCtrl.create({
+      header: 'Désactiver le lien ?',
+      message: "Le lien déjà envoyé ne fonctionnera plus. Un nouveau lien sera créé au prochain partage.",
+      buttons: [
+        { text: 'Annuler', role: 'cancel' },
+        {
+          text: 'Désactiver',
+          role: 'destructive',
+          handler: async () => {
+            try {
+              await this.shareSvc.disableLink(this.agendaEvent!);
+              this.utils.showToastSuccess('Lien désactivé');
+            } catch (err) {
+              this.utils.showToastError('Impossible de désactiver le lien, réessayez');
+            }
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
   async ngOnInit() {
@@ -481,6 +536,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
           return;
         }
         this.agendaEvent.all_can_edit = this.allCanEdit;
+        this.agendaEvent.share_allowed = this.shareAllowed;
         this.agendaEvent.all_can_see_title = this.allCanSeeTitle;
         //Recurrence
         if (

@@ -31,6 +31,23 @@
   </p>
 
   <div class="form ion-padding">
+    <!-- Invitation de parrainage -->
+    <div class="referral-banner" *ngIf="referral && currentStep === 1">
+      <div class="referral-head">
+        <div class="referral-avatar" [style.background-image]="referral.referrerAvatar ? 'url(' + referral.referrerAvatar + ')' : null">
+          <span *ngIf="!referral.referrerAvatar">{{ referral.referrerFirstname.charAt(0) }}</span>
+        </div>
+        <div class="referral-text">
+          <strong>{{ referral.referrerFirstname }} t'invite sur Dyspo</strong>
+          <span>Termine ton inscription, c'est presque fini !</span>
+        </div>
+      </div>
+      <label class="referral-friend">
+        <ion-checkbox [(ngModel)]="referralMakeFriends" (ionChange)="saveReferralChoice()" name="referralFriend"></ion-checkbox>
+        <span>Devenir ami avec {{ referral.referrerFirstname }} automatiquement</span>
+      </label>
+    </div>
+
     <ion-list>
       <ng-container *ngIf="currentStep === 1">
       <ion-item mode="md">
@@ -79,6 +96,7 @@
           labelPlacement="floating"
           type="email"
           [(ngModel)]="userInfo.email"
+          (ionBlur)="onEmailBlur()"
           autocomplete="off"
           required="true"
           name="email"

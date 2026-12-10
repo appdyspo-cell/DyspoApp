@@ -16,6 +16,8 @@ import { UtilsService } from './services/utils.service';
 import { Contacts } from '@capacitor-community/contacts';
 import { AppUser } from './models/models';
 import { AgendaEventInfoComponent } from './components/agenda-event-info/agenda-event-info.component';
+import { SharedEventComponent } from './components/shared-event/shared-event.component';
+import { ReferralService } from './services/referral.service';
 import { CustodyRenewalModalComponent, CustodyRenewalResult } from './components/custody-renewal/custody-renewal-modal.component';
 import { CalendarOnboardingModalComponent, CalendarOnboardingResult } from './components/calendar-onboarding/calendar-onboarding-modal.component';
 import { RemoteConfig, fetchAndActivate, getValue } from '@angular/fire/remote-config';
@@ -49,7 +51,8 @@ export class AppComponent {
     private agendaSvc: AgendaService,
     private chatSvc: ChatService,
     private notificationSvc: NotificationService,
-    private utils: UtilsService
+    private utils: UtilsService,
+    private referralSvc: ReferralService
   ) {
     const that = this;
     // window.onerror = function (msg, url, lineNo, columnNo, error) {
@@ -112,6 +115,9 @@ export class AppComponent {
                 });
                 // App ouverte depuis un lien d'événement alors qu'elle était fermée
                 this.openPendingDeepLink();
+                this.openPendingShare();
+                // Parrainage : invitation en attente, puis validation si le filleul est actif
+                this.referralSvc.afterLogin(appUser);
               }, 1200);
             })
             .catch(async (err) => {
@@ -126,6 +132,8 @@ export class AppComponent {
                   this.navController.navigateRoot('/tabs');
                   setTimeout(() => {
                     this.hideStartupLoader();
+                    // Inscription Google / Apple après un lien d'invitation
+                    this.referralSvc.afterLogin(appUser);
                   }, 1200);
                   return;
                 } catch (provisionErr) {
@@ -168,6 +176,24 @@ export class AppComponent {
     // le calendrier du téléphone). Mémorisé puis ouvert dès que l'utilisateur
     // est connecté — à chaud tout de suite, à froid après l'init des services.
     const handleDeepLink = (url: string | undefined) => {
+      // Invitation de parrainage : dyspo://invite/<code>?fn=<prénom>&em=<email>&mk=<1|0>
+      // (page https://hello.dyspo.app/i/<code>) → inscription pré-remplie
+      const invite = url?.match(/^dyspo:\/\/invite\/([A-Za-z0-9]+)(?:\?(.*))?/);
+      if (invite) {
+        this.handleInviteLink(invite[1], new URLSearchParams(invite[2] || ''));
+        return;
+      }
+      // Lien de partage : dyspo://share/<code> (page https://hello.dyspo.app/e/<code>)
+      const share = url?.match(/^dyspo:\/\/share\/([A-Za-z0-9]+)/);
+      if (share) {
+        this.ngZone.run(() => {
+          this.pendingShareToken = share[1];
+          if (this.userSvc.userInfo?.uid) {
+            this.openPendingShare();
+          }
+        });
+        return;
+      }
       const match = url?.match(/^dyspo:\/\/event\/([^/?#]+)/);
       if (!match) return;
       this.ngZone.run(() => {
@@ -187,6 +213,48 @@ export class AppComponent {
   ngOnDestroy() {
     this.authStateSubscription.unsubscribe();
     //this.userSubscription.unsubscribe();
+  }
+
+  private pendingShareToken: string | null = null;
+
+  /** Lien d'invitation : mémorise le parrain, puis ouvre l'inscription (ou rattache un compte tout neuf) */
+  private async handleInviteLink(code: string, params: URLSearchParams) {
+    await this.referralSvc.setPending({
+      code: code.toUpperCase(),
+      firstname: (params.get('fn') || '').slice(0, 20),
+      email: (params.get('em') || '').slice(0, 80),
+      makeFriends: params.get('mk') !== '0',
+    });
+    await this.auth.authStateReady();
+    if (this.auth.currentUser) {
+      // Déjà connecté : le serveur n'accepte que les comptes de moins de 7 jours
+      const res = await this.referralSvc.claimPending();
+      if (res?.claimed) {
+        this.utils.showToastSuccess(`Vous êtes maintenant ami avec ${res.referrerFirstname}`);
+      }
+      return;
+    }
+    // Laisse l'écran de connexion s'afficher, puis ouvre l'inscription par-dessus
+    setTimeout(() => {
+      this.ngZone.run(() => this.navController.navigateForward('/register'));
+    }, 1500);
+  }
+
+  /** Aperçu d'un événement reçu par lien de partage (« Demander à participer ») */
+  private async openPendingShare() {
+    const token = this.pendingShareToken;
+    if (!token) return;
+    this.pendingShareToken = null;
+    const modal = await this.modalCtrl.create({
+      component: SharedEventComponent,
+      componentProps: { token },
+    });
+    await modal.present();
+    const { data } = await modal.onWillDismiss();
+    if (data?.eventUid) {
+      this.agendaSvc.pendingDeepLinkEventUid = data.eventUid;
+      this.openPendingDeepLink();
+    }
   }
 
   /**

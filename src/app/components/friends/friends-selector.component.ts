@@ -9,6 +9,7 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { ReferralService } from 'src/app/services/referral.service';
 import { Subject } from 'rxjs';
 import { skip, take, takeUntil } from 'rxjs/operators';
 
@@ -77,6 +78,7 @@ export class FriendsSelectorComponent implements OnInit, OnDestroy {
   checkedFriendsDyspoUndefined: CheckedFriends[] = [];
 
   constructor(
+    private referralSvc: ReferralService,
     private friendsSvc: FriendsService,
     private agendaSvc: AgendaService,
     private userSvc: UserService,
@@ -355,11 +357,15 @@ export class FriendsSelectorComponent implements OnInit, OnDestroy {
     this.dispalyByDyspo = !this.dispalyByDyspo;
   }
 
-  inviteBySMS() {
+  async inviteBySMS() {
+    let link = 'https://dyspo.app';
+    try {
+      link = (await this.referralSvc.getMyReferral()).url;
+    } catch {}
     const eventName = this.agendaEvent?.title ? `"${this.agendaEvent.title}"` : "un événement";
     const dateStr = this.agendaEvent?.start_date_formatted || "";
     const timeStr = this.agendaEvent?.start_time_formatted || "";
-    const message = `Salut ! Je t'invite à ${eventName} le ${dateStr} à ${timeStr} sur l'application Dyspo. Télécharge l'app pour nous rejoindre : https://dyspo.app`;
+    const message = `Salut ! Je t'invite à ${eventName} le ${dateStr} à ${timeStr} sur l'application Dyspo. Inscris-toi avec mon lien pour nous rejoindre : ${link}`;
     
     // Ouvre l'application SMS native avec le message pré-rempli
     window.open(`sms:?body=${encodeURIComponent(message)}`, '_system');

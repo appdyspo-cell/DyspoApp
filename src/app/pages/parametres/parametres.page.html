@@ -11,6 +11,15 @@
 
   <app-profile></app-profile>
 
+  <ion-card class="rewards-entry" button (click)="openRewards()">
+    <div class="rewards-entry-icon"><ion-icon name="gift-outline"></ion-icon></div>
+    <div class="rewards-entry-text">
+      <strong>Mes récompenses</strong>
+      <span>Invite tes amis et débloque des paliers</span>
+    </div>
+    <ion-icon class="rewards-entry-chevron" name="chevron-forward-outline"></ion-icon>
+  </ion-card>
+
   <ion-list-header>
     <h2>Notifications</h2>
   </ion-list-header>
@@ -51,6 +60,34 @@
             slot="end"
           ></ion-toggle>
           <ion-label> Invitation à un événement </ion-label>
+        </ion-item>
+      </div>
+
+      <div *ngIf="appSettings">
+        <ion-item lines="none">
+          <ion-toggle
+            style="color: var(--d-brand)"
+            [(ngModel)]="appSettings!.weekendSuggestion"
+            slot="end"
+          ></ion-toggle>
+          <ion-label>
+            Suggestions du week-end
+            <p class="ion-text-wrap">
+              Le jeudi, les amis dyspo comme vous samedi ou dimanche
+            </p>
+          </ion-label>
+        </ion-item>
+        <ion-item lines="none" *ngIf="appSettings!.weekendSuggestion">
+          <ion-button
+            fill="clear"
+            size="small"
+            class="btn-weekend-preview"
+            [disabled]="isPreviewingWeekend"
+            (click)="previewWeekendSuggestion()"
+          >
+            <ion-icon name="notifications-outline" slot="start"></ion-icon>
+            M'envoyer celle de ce week-end
+          </ion-button>
         </ion-item>
       </div>
 

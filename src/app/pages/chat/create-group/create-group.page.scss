@@ -53,9 +53,14 @@ ion-item::part(native) {
 }
 
 ion-footer {
-  background: var(--white);
-  box-shadow: 0 17px 30px 21px rgba(0, 0, 0, 0.1);
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  // Fond, ombre et marge portés par le contenu du pied de page : à la sortie de la
+  // page, Ionic fait glisser ce contenu mais pas le conteneur, qui masquait sinon
+  // la barre d'onglets jusqu'à la fin de l'animation.
+  > .cg-footer-inner {
+    background: var(--white);
+    box-shadow: 0 17px 30px 21px rgba(0, 0, 0, 0.1);
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
 
   h2 {
     color: var(--text-dark);

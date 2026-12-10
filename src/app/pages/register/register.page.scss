@@ -489,3 +489,71 @@
   --border-color: var(--d-brand);
   color: var(--d-brand);
 }
+
+// ── Invitation de parrainage ────────────────────────────────────────────────
+.referral-banner {
+  margin: 0 0 var(--d-space-4);
+  padding: var(--d-space-4);
+  border-radius: var(--d-radius-lg);
+  background: var(--d-brand-light);
+  animation: d-scale-in 250ms var(--d-spring, ease) both;
+}
+
+.referral-head {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+}
+
+.referral-avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--d-surface-1) center / cover no-repeat;
+  box-shadow: 0 0 0 2px var(--d-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--d-brand-dark);
+  font-size: 20px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.referral-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--d-text-primary);
+  }
+
+  span {
+    font-size: 0.85rem;
+    color: var(--d-text-secondary);
+  }
+}
+
+.referral-friend {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+  margin-top: var(--d-space-3);
+  padding: 10px var(--d-space-3);
+  border-radius: var(--d-radius-md);
+  background: var(--d-dyspo-light);
+  color: #1f7a45;
+  font-size: 0.9rem;
+  font-weight: 700;
+
+  ion-checkbox {
+    --size: 20px;
+    --checkbox-background-checked: var(--d-dyspo-dark);
+    --border-color-checked: var(--d-dyspo-dark);
+    flex-shrink: 0;
+  }
+}

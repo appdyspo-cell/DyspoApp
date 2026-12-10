@@ -26,15 +26,21 @@ service cloud.firestore {
     // Les notes (avg_rates, nb_rates) ne sont pas modifiables par le client.
     match /users/{uid} {
       allow read:   if isAuth();
+      // Champs du parrainage : écrits par les fonctions serveur uniquement.
       allow create: if isOwner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.get('status', 'ACTIVE') == 'ACTIVE'
-        && !request.resource.data.keys().hasAny(['avg_rates', 'nb_rates']);
+        && !request.resource.data.keys().hasAny(['avg_rates', 'nb_rates',
+             'referral_code', 'referred_by', 'referral_validated', 'referral_count']);
       allow update: if isOwner(uid)
         && request.resource.data.uid == uid
         && (unchanged('status') || request.resource.data.status == 'DELETED')
         && unchanged('avg_rates')
-        && unchanged('nb_rates');
+        && unchanged('nb_rates')
+        && unchanged('referral_code')
+        && unchanged('referred_by')
+        && unchanged('referral_validated')
+        && unchanged('referral_count');
       allow delete: if isOwner(uid);
     }
 
@@ -52,6 +58,16 @@ service cloud.firestore {
         && (request.resource.data.admin_uid == resource.data.admin_uid
             || resource.data.admin_uid == request.auth.uid);
       allow delete: if isAuth() && resource.data.admin_uid == request.auth.uid;
+
+      // Demandes de participation (lien de partage) : écrites par les fonctions
+      // serveur uniquement, lisibles par les membres de l'événement.
+      match /join_requests/{requesterUid} {
+        allow read: if isAuth()
+          && isEventMember(
+               get(/databases/$(database)/documents/agenda_events/$(eventId)).data
+             );
+        allow write: if false;
+      }
 
       // Messages: same membership check, fetched from the parent event.
       match /messages_list/{msgId} {
@@ -156,6 +172,10 @@ service cloud.firestore {
       allow create: if isAuth();
       allow read, update, delete: if false;
     }
+
+    // ── Parrainage (referral_codes, referral_pending) ──────────────────────────
+    // Lus et écrits par les fonctions serveur uniquement : couverts par la règle
+    // « Deny everything else » ci-dessous.
 
     // ── Deny everything else ──────────────────────────────────────────────────
     match /{document=**} {

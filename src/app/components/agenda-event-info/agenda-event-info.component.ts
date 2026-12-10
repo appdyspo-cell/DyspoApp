@@ -1,3 +1,4 @@
+import { ShareService } from 'src/app/services/share.service';
 import {
   ChangeDetectorRef,
   Component,
@@ -29,6 +30,7 @@ import {
   AppUserWithEvents,
   ChatMessage,
   FriendStatus,
+  JoinRequest,
   UserDyspoStatus,
 } from 'src/app/models/models';
 import { AgendaService } from 'src/app/services/agenda.service';
@@ -65,6 +67,11 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
   isPopoverOpen = false;
   isPopoverUserEventsOpen = false;
   allowEdit = false;
+  canShare = false;
+  canManage = false;
+  joinRequests: JoinRequest[] = [];
+  answering: string | null = null;
+  private stopJoinRequests?: () => void;
   isSoloEvent!: boolean;
   selectedUserEvents: AgendaEvent[] | undefined;
   defaultImage = 'assets/logo.svg';
@@ -92,7 +99,8 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
     private friendsSvc: FriendsService,
     private calendarSvc: CalendarService,
     private ngZone: NgZone,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private shareSvc: ShareService
   ) {
     this.members_loaded = false;
   }
@@ -129,6 +137,19 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
     }
 
     this.allowEdit = this.allowEdit && !agendaEventIsPast;
+
+    // Partage par lien et demandes de participation
+    const myUid = this.userSvc.userInfo?.uid;
+    this.canShare = this.isMulti && !this.isInvitation && this.shareSvc.canShare(this.agendaEvent, myUid);
+    this.canManage = this.isMulti && this.shareSvc.canManage(this.agendaEvent, myUid);
+    if (this.canManage && this.agendaEvent.uid) {
+      this.stopJoinRequests = this.shareSvc.watchJoinRequests(this.agendaEvent.uid, (requests) =>
+        this.ngZone.run(() => {
+          this.joinRequests = requests;
+          this.cdr.detectChanges();
+        })
+      );
+    }
 
     this.isSoloEvent =
       this.agendaEvent.admin_uid === this.userSvc.userInfo?.uid &&
@@ -274,6 +295,7 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subs.forEach(s => s.unsubscribe());
+    this.stopJoinRequests?.();
   }
 
   /** Recalcule le label "événements ce jour" depuis le cache local. */
@@ -417,6 +439,41 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
       ],
     });
     await alert.present();
+  }
+
+  async shareEvent() {
+    this.isPopoverOpen = false;
+    try {
+      await this.shareSvc.shareEvent(this.agendaEvent);
+    } catch (err: any) {
+      if (err?.message === 'COPIED') {
+        this.utils.showToastSuccess('Lien copié');
+      } else {
+        this.utils.showToastError('Impossible de partager le lien, réessayez');
+      }
+    }
+  }
+
+  async answerRequest(r: JoinRequest, accept: boolean) {
+    this.answering = r.uid;
+    try {
+      await this.shareSvc.answerJoinRequest(this.agendaEvent.uid!, r.uid, accept);
+      if (accept) {
+        this.utils.showToastSuccess(`${r.firstname || 'La personne'} participe à l'événement`);
+        if (!this.agendaEvent.members_uid.includes(r.uid)) {
+          this.agendaEvent.members_uid = [...this.agendaEvent.members_uid, r.uid];
+        }
+        const [added] = await this.userSvc.getUserInfos([r.uid]);
+        if (added && !this.members_presence_confirmed.some((m) => m.uid === r.uid)) {
+          this.members_presence_confirmed = [...this.members_presence_confirmed, added];
+        }
+      }
+    } catch (err) {
+      this.utils.showToastError('Impossible de répondre à la demande, réessayez');
+    } finally {
+      this.answering = null;
+      this.cdr.detectChanges();
+    }
   }
 
   async quitEvent() {

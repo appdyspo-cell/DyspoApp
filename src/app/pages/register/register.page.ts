@@ -6,6 +6,7 @@ import { AgendaService } from 'src/app/services/agenda.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { UserService } from 'src/app/services/user.service';
 import { UtilsService } from 'src/app/services/utils.service';
+import { ReferralLookup, ReferralService } from 'src/app/services/referral.service';
 
 declare interface RegisterErrors {
   firstname: boolean;
@@ -67,18 +68,58 @@ export class RegisterPage implements OnInit {
   userInfo: AppUser;
   password = '';
 
+  /** Parrain reconnu (lien d'invitation ou email saisi sur la page d'invitation) */
+  referral: ReferralLookup | null = null;
+  referralMakeFriends = true;
+  private lookedUpEmail = '';
+
   constructor(
     private authSvc: AuthService,
     private utils: UtilsService,
     private navCtrl: NavController,
     private userSvc: UserService,
-    private agendaSvc: AgendaService
+    private agendaSvc: AgendaService,
+    private referralSvc: ReferralService
   ) {
     this.userInfo = this.userSvc.getEmptyUser();
     this.getAcademies();
   }
 
-  ngOnInit() {}
+  async ngOnInit() {
+    // Arrivée par un lien d'invitation : prénom, email et parrain déjà connus
+    const pending = await this.referralSvc.getPending();
+    if (!pending?.code) return;
+    if (pending.firstname && !this.userInfo.firstname) this.userInfo.firstname = pending.firstname;
+    if (pending.email && !this.userInfo.email) this.userInfo.email = pending.email;
+    this.referralMakeFriends = pending.makeFriends !== false;
+    const found = await this.referralSvc.lookup({ code: pending.code });
+    if (found) this.referral = { ...found, firstname: pending.firstname || '' };
+  }
+
+  /**
+   * Email saisi : s'il a été donné sur une page d'invitation, on retrouve le
+   * parrain et le prénom (cas où l'app a été installée après le clic sur le lien).
+   */
+  async onEmailBlur() {
+    const email = (this.userInfo.email || '').trim().toLowerCase();
+    if (this.referral || !this.utils.validateEmail(email) || email === this.lookedUpEmail) return;
+    this.lookedUpEmail = email;
+    const found = await this.referralSvc.lookup({ email });
+    if (!found) return;
+    this.referral = found;
+    if (!this.userInfo.firstname && found.firstname) this.userInfo.firstname = found.firstname;
+    await this.saveReferralChoice();
+  }
+
+  async saveReferralChoice() {
+    if (!this.referral) return;
+    await this.referralSvc.setPending({
+      code: this.referral.code,
+      firstname: this.userInfo.firstname,
+      email: this.userInfo.email,
+      makeFriends: this.referralMakeFriends,
+    });
+  }
 
   // ── Zone géographique ────────────────────────────────────────────
 
@@ -211,8 +252,11 @@ export class RegisterPage implements OnInit {
       if (this.userInfo.with_kids) {
         this.userInfo.custody_schedule = [...this.custodyDays];
       }
+      if (this.referral) await this.saveReferralChoice();
       const credentials = await this.authSvc.register(this.userInfo, this.password);
       if (credentials) {
+        // Rattachement au parrain (et amitié automatique si cochée)
+        this.referralSvc.claimPending();
         if (this.userInfo.with_kids) {
           await this.agendaSvc.applyCustodySchedule(
             credentials.user.uid,

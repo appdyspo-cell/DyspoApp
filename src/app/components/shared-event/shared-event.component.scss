@@ -1,0 +1,118 @@
+.se-content {
+  --background: var(--d-surface-1);
+  --padding-start: 16px;
+  --padding-end: 16px;
+}
+
+.se-loading { display: flex; justify-content: center; padding: 48px 0; }
+
+.se-error {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--d-text-secondary);
+
+  ion-icon { font-size: 40px; color: var(--d-text-tertiary); }
+  p { margin-top: 12px; font-size: 15px; line-height: 1.5; }
+}
+
+.se-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--d-dyspo-kids-light);
+  color: var(--d-dyspo-kids-dark);
+
+  &.nokids { background: var(--d-dyspo-light); color: #0d6b33; }
+  &.free { background: #faeeda; color: #633806; }
+}
+
+.se-cover {
+  height: 140px;
+  margin-top: 8px;
+  border-radius: 18px;
+  background: var(--d-surface-2) center / cover no-repeat;
+}
+
+.se-title {
+  margin: 16px 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--d-text-primary);
+}
+
+.se-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 15px;
+  color: var(--d-text-primary);
+
+  ion-icon { font-size: 20px; color: var(--d-text-secondary); flex-shrink: 0; }
+}
+
+.se-admin { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.se-muted { color: var(--d-text-tertiary); }
+
+.se-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--d-dyspo-kids-light);
+  color: var(--d-dyspo-kids-dark);
+  font-size: 14px;
+  font-weight: 600;
+
+  ion-icon { font-size: 20px; }
+}
+
+.se-footer {
+  background: var(--d-surface-1);
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+}
+
+.se-friend {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--d-text-secondary);
+  --checkbox-background-checked: var(--d-brand);
+  --border-color-checked: var(--d-brand);
+}
+
+.se-btn {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 24px;
+  background: var(--d-brand-dark);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  &:disabled { opacity: 0.6; }
+
+  &--done {
+    background: var(--d-dyspo-kids-light);
+    color: var(--d-dyspo-kids-dark);
+    font-size: 15px;
+  }
+}
+
+.se-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--d-text-tertiary);
+
+  &--error { color: var(--ion-color-danger); }
+}

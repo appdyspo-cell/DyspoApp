@@ -18,7 +18,33 @@
       {
         "source": "/event/**",
         "destination": "/event/index.html"
+      },
+      {
+        "source": "/e/**",
+        "function": {
+          "functionId": "sharePage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/i/**",
+        "function": {
+          "functionId": "invitePage",
+          "region": "us-central1"
+        }
       }
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions-growth",
+      "codebase": "growth",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
+    }
+  ]
 }

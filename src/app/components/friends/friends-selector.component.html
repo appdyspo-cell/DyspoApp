@@ -18,14 +18,7 @@
   </ion-segment-button>
 </ion-segment>
 
-<div *ngIf="selectSegment === friendSelectionType.FRIENDS" class="ion-padding-horizontal ion-padding-top">
-  <ion-button expand="block" fill="outline" class="btn-invite-sms" (click)="inviteBySMS()">
-    <ion-icon name="chatbubble-ellipses-outline" slot="start"></ion-icon>
-    Inviter par SMS
-  </ion-button>
-</div>
-
-<div *ngIf="selectSegment === friendSelectionType.FRIENDS" class="ion-padding-horizontal" style="padding-top: 4px; padding-bottom: 0">
+<div *ngIf="selectSegment === friendSelectionType.FRIENDS" class="ion-padding-horizontal ion-padding-top" style="padding-bottom: 0">
   <ion-searchbar
     [(ngModel)]="friendSearchTerm"
     placeholder="Rechercher un ami…"

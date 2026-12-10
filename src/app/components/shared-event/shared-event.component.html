@@ -1,0 +1,61 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="close()" aria-label="Fermer">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title *ngIf="preview?.typeLabel">
+      <span class="se-pill" [ngClass]="kidsClass">{{ preview?.typeLabel }}</span>
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="se-content">
+  <div *ngIf="loading" class="se-loading"><ion-spinner name="crescent"></ion-spinner></div>
+
+  <div *ngIf="!loading && error && !preview" class="se-error">
+    <ion-icon name="unlink-outline"></ion-icon>
+    <p>{{ error }}</p>
+  </div>
+
+  <ng-container *ngIf="!loading && preview as p">
+    <div class="se-cover" [style.background-image]="'url(' + (p.avatar || defaultEventImage) + ')'"></div>
+
+    <h1 class="se-title">{{ p.title }}</h1>
+
+    <div class="se-row"><ion-icon name="calendar-outline"></ion-icon>{{ p.dateLabel }}</div>
+    <div class="se-row" *ngIf="p.city"><ion-icon name="location-outline"></ion-icon>{{ p.city }}</div>
+    <div class="se-row">
+      <img class="se-admin" [src]="p.adminAvatar || defaultAvatar" (error)="$any($event.target).src = defaultAvatar" />
+      <span>{{ p.adminFirstname }}<span class="se-muted" *ngIf="!isFriend && !isMe"> · pas encore ton ami</span></span>
+    </div>
+    <div class="se-row"><ion-icon name="people-outline"></ion-icon>{{ p.participants }} participant{{ p.participants > 1 ? 's' : '' }}</div>
+
+    <div class="se-status" *ngIf="myStatusLabel">
+      <ion-icon name="happy-outline"></ion-icon>{{ myStatusLabel }}
+    </div>
+  </ng-container>
+</ion-content>
+
+<ion-footer class="ion-no-border se-footer" *ngIf="!loading && preview as p">
+  <ng-container *ngIf="p.state === 'none'">
+    <ion-checkbox *ngIf="!isFriend && !isMe" class="se-friend" [(ngModel)]="alsoFriend" labelPlacement="end">
+      Envoyer aussi une demande d'ami à {{ p.adminFirstname }}
+    </ion-checkbox>
+    <button class="se-btn" [disabled]="sending" (click)="requestJoin()">Demander à participer</button>
+    <p class="se-hint" *ngIf="!error">L'adresse et la discussion s'affichent une fois accepté</p>
+    <p class="se-hint se-hint--error" *ngIf="error">{{ error }}</p>
+  </ng-container>
+
+  <ng-container *ngIf="p.state === 'requested'">
+    <div class="se-btn se-btn--done"><ion-icon name="time-outline"></ion-icon> Demande envoyée à {{ p.adminFirstname }}</div>
+    <p class="se-hint">Tu recevras une notification dès qu'il ou elle répond</p>
+  </ng-container>
+
+  <ng-container *ngIf="p.state === 'member' || p.state === 'invited'">
+    <button class="se-btn" (click)="openEvent()">
+      {{ p.state === 'member' ? "Ouvrir l'événement" : "Voir l'invitation" }}
+    </button>
+  </ng-container>
+</ion-footer>

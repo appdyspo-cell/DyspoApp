@@ -109,6 +109,10 @@ export class ParametresPage implements OnInit {
     },
     tagline: '',
   };
+  openRewards() {
+    this.navCtrl.navigateForward('/rewards');
+  }
+
   constructor(
     public route: Router,
     public alertController: AlertController,
@@ -171,6 +175,10 @@ export class ParametresPage implements OnInit {
     console.log('loadINFOS');
     this.userInfo = Object.assign({}, this.userSvc.userInfo);
     this.appSettings = this.userSvc.userInfo?.appSettings;
+    // Suggestions du week-end : activées par défaut (absent = activé côté serveur)
+    if (this.appSettings && this.appSettings.weekendSuggestion === undefined) {
+      this.appSettings.weekendSuggestion = true;
+    }
     this.avatar = this.userSvc.userInfo?.avatarPath;
     this.settingsBackup = this.appSettings
       ? JSON.parse(JSON.stringify(this.appSettings))
@@ -265,6 +273,29 @@ export class ParametresPage implements OnInit {
     }
   }
 
+  isPreviewingWeekend = false;
+
+  /** Calcule la suggestion du week-end et l'envoie sur ce téléphone */
+  async previewWeekendSuggestion() {
+    this.isPreviewingWeekend = true;
+    try {
+      const res = await this.notificationsSvc.previewWeekendSuggestion();
+      if (res.sent) {
+        this.utils.showToastSuccess('Notification envoyée sur ce téléphone');
+      } else {
+        this.utils.showAlert(
+          res.title ? `${res.title} — ${res.reason}` : res.reason || "Rien à proposer ce week-end"
+        );
+      }
+    } catch (err) {
+      this.logger.logDebug('previewWeekendSuggestion a échoué', err);
+      this.utils.showToastError('Impossible de calculer la suggestion, réessayez plus tard');
+    } finally {
+      this.isPreviewingWeekend = false;
+      this.cdr.detectChanges();
+    }
+  }
+
   goToPage(page: string) {
     this.route.navigate([page]);
   }
@@ -322,7 +353,7 @@ export class ParametresPage implements OnInit {
   }
 
   async openTutorial() {
-    await this.utils.openUrl('https://www.dyspo.app/');
+    await this.utils.openUrl('https://www.dyspo.app/tutoriels-dutilisation/');
   }
 
   openBlockedUsers() {

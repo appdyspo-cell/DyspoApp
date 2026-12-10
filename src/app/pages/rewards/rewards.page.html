@@ -1,0 +1,119 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar mode="md">
+    <ion-buttons slot="start">
+      <ion-back-button color="dark" text="" icon="chevron-back-outline" defaultHref="/tabs/parametres"></ion-back-button>
+    </ion-buttons>
+    <ion-title><h1>Mes récompenses</h1></ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="rw-content">
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="rw-loading" *ngIf="loading">
+    <ion-spinner name="crescent"></ion-spinner>
+  </div>
+
+  <div class="rw-error" *ngIf="!loading && error">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    <p>Impossible de charger ton parrainage.</p>
+    <ion-button fill="outline" (click)="load(true)">Réessayer</ion-button>
+  </div>
+
+  <ng-container *ngIf="!loading && me">
+    <!-- Compteur et progression -->
+    <section class="rw-hero">
+      <div class="rw-hero-top">
+        <div>
+          <p class="rw-hero-label">Amis parrainés</p>
+          <p class="rw-hero-count">{{ count }}</p>
+        </div>
+        <div class="rw-tier-badge" *ngIf="currentTier" [ngClass]="'rw-tier-badge--' + currentTier.key">
+          <ion-icon name="medal"></ion-icon>
+          {{ currentTier.label }}
+        </div>
+      </div>
+      <div class="rw-progress"><div class="rw-progress-bar" [style.width.%]="progress"></div></div>
+      <p class="rw-progress-label">{{ progressLabel }}</p>
+
+      <div class="rw-people" *ngIf="me.referrals.length">
+        <div class="rw-avatars">
+          <div class="rw-av" *ngFor="let r of validatedReferrals.slice(0, 6); trackBy: trackByIndex"
+            [style.background-image]="r.avatar ? 'url(' + r.avatar + ')' : null">
+            <span *ngIf="!r.avatar">{{ r.firstname.charAt(0) }}</span>
+          </div>
+        </div>
+        <span class="rw-pending" *ngIf="me.pending > 0">+{{ me.pending }} en attente</span>
+      </div>
+    </section>
+
+    <!-- Lien personnel -->
+    <section class="rw-card">
+      <p class="rw-card-title">Ton lien d'invitation</p>
+      <button class="rw-link" (click)="copy()">
+        <ion-icon name="link-outline"></ion-icon>
+        <span>{{ me.url.replace('https://', '') }}</span>
+        <em>Copier</em>
+      </button>
+      <ion-button expand="block" class="rw-share-btn" (click)="share()">
+        <ion-icon name="share-social-outline" slot="start"></ion-icon>
+        Inviter des amis
+      </ion-button>
+    </section>
+
+    <!-- Paliers -->
+    <section class="rw-card">
+      <p class="rw-card-title">Paliers</p>
+      <div class="rw-tier" *ngFor="let t of tiers" [class.rw-tier--done]="count >= t.min">
+        <div class="rw-tier-icon" [ngClass]="'rw-tier-icon--' + t.key">
+          <ion-icon [name]="t.icon"></ion-icon>
+        </div>
+        <div class="rw-tier-text">
+          <strong>{{ t.min }} ami{{ t.min > 1 ? 's' : '' }} · {{ t.label }}</strong>
+          <span>{{ t.reward }} <em class="rw-soon" *ngIf="t.soon">bientôt</em></span>
+        </div>
+        <ion-icon class="rw-tier-state" [name]="count >= t.min ? 'checkmark-circle' : 'lock-closed-outline'"></ion-icon>
+      </div>
+    </section>
+
+    <!-- Filleuls en attente -->
+    <section class="rw-card" *ngIf="pendingReferrals.length">
+      <p class="rw-card-title">En attente de validation</p>
+      <div class="rw-person" *ngFor="let r of pendingReferrals; trackBy: trackByIndex">
+        <div class="rw-av rw-av--sm" [style.background-image]="r.avatar ? 'url(' + r.avatar + ')' : null">
+          <span *ngIf="!r.avatar">{{ r.firstname.charAt(0) }}</span>
+        </div>
+        <span class="rw-person-name">{{ r.firstname }}</span>
+        <span class="rw-person-state">inscrit</span>
+      </div>
+      <p class="rw-hint">Un ami compte dès qu'il participe à un événement ou ajoute un autre ami.</p>
+    </section>
+
+    <!-- Badges -->
+    <section class="rw-card">
+      <div class="rw-stats">
+        <div class="rw-stat"><strong>{{ organized }}</strong><span>événements organisés</span></div>
+        <div class="rw-stat"><strong>{{ gathered }}</strong><span>amis réunis</span></div>
+      </div>
+      <p class="rw-card-title">Badges · {{ unlockedBadges }} sur {{ badges.length }}</p>
+      <div class="rw-badges">
+        <div class="rw-badge" *ngFor="let b of badges; trackBy: trackByIndex" [class.rw-badge--locked]="!b.unlocked">
+          <div class="rw-badge-icon" [ngClass]="'rw-tone--' + b.tone">
+            <ion-icon [name]="b.unlocked ? b.icon : 'lock-closed-outline'"></ion-icon>
+          </div>
+          <span>{{ b.label }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comment ça marche -->
+    <section class="rw-card rw-how">
+      <p class="rw-card-title">Comment ça marche</p>
+      <div class="rw-step"><span>1</span>Partage ton lien par SMS ou WhatsApp</div>
+      <div class="rw-step"><span>2</span>Ton ami s'inscrit : vous devenez amis automatiquement</div>
+      <div class="rw-step"><span>3</span>Dès sa première sortie, son parrainage compte pour tes paliers</div>
+    </section>
+  </ng-container>
+</ion-content>

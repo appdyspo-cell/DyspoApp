@@ -25,6 +25,15 @@ export interface AppUser {
   with_kids?: boolean;
   custody_schedule?: boolean[];
   dyspo_ref_monday_ms?: number;
+  // Parrainage (écrits par les fonctions serveur uniquement)
+  /** Code personnel du lien https://hello.dyspo.app/i/<code> */
+  referral_code?: string;
+  /** uid du parrain */
+  referred_by?: string;
+  /** Le parrainage compte (filleul actif : un événement ou un autre ami) */
+  referral_validated?: boolean;
+  /** Nombre de filleuls validés */
+  referral_count?: number;
   dyspo_fill_end_date_ms?: number;
 }
 
@@ -80,6 +89,8 @@ export interface AppSettings {
   eventInvitation: boolean;
   actualiteDyspo: boolean;
   shareAgenda: boolean;
+  /** Notification du jeudi « amis dyspo ce week-end » (absent = activé) */
+  weekendSuggestion?: boolean;
 }
 
 export interface Chatroom {
@@ -115,6 +126,11 @@ export interface AgendaEvent {
   admin_uid: string;
   all_can_edit: boolean;
   all_can_see_title: boolean;
+  /** Tous les participants peuvent partager le lien (l'admin et les éditeurs le peuvent toujours) */
+  share_allowed?: boolean;
+  /** Code du lien de partage https://hello.dyspo.app/e/<code> (absent = pas encore de lien) */
+  share_token?: string;
+
   // day: number;
   // month: number;
   // year: number;
@@ -140,6 +156,14 @@ export interface AgendaEvent {
     | boolean
     | ChatMessage
     | Chatroom;
+}
+
+/** agenda_events/{uid}/join_requests/{uid} : demande de participation via le lien de partage */
+export interface JoinRequest {
+  uid: string;
+  firstname: string;
+  avatarPath: string;
+  created_ms: number;
 }
 
 export interface UserAgendaEventsByDay {
@@ -325,6 +349,12 @@ export enum NotifSubject {
   MESSAGE = 'MESSAGE',
   INVITE = 'INVITE',
   AGENDA_EVENT = 'AGENDA_EVENT',
+  /** Suggestion du jeudi : amis dyspo comme moi le week-end (fonction weekendSuggestions) */
+  WEEKEND = 'WEEKEND',
+  /** Quelqu'un demande à participer via le lien de partage */
+  JOIN_REQUEST = 'JOIN_REQUEST',
+  /** Un filleul s'est inscrit ou son parrainage est validé (fonctions claimReferral / validateReferral) */
+  REFERRAL = 'REFERRAL',
 }
 
 export enum WarnReportMsgStatus {
