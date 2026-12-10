@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActionSheetController } from '@ionic/angular';
-import { AppUser } from 'src/app/models/models';
+import { AppUser, UserDyspoStatus } from 'src/app/models/models';
 import { AuthService } from 'src/app/services/auth.service';
 import { AgendaService } from 'src/app/services/agenda.service';
 import { environment } from 'src/environments/environment';
@@ -50,6 +50,12 @@ export class ProfilePage implements OnInit {
   custodyDays: boolean[] = new Array(14).fill(false);
   isSavingSchedule = false;
   pendingAvatarPreview: string | undefined;
+  /** Formulaire d'informations ouvert (bouton « Modifier ») */
+  editing = false;
+  isSavingKids = false;
+  /** Statut dyspo du jour, affiché sous l'email */
+  todayStatus?: UserDyspoStatus;
+  private dysposSubscription?: Subscription;
   private avatarConfirmResolver?: (confirmed: boolean) => void;
 
   // Valeurs de référence pour ne recalculer le calendrier que si le planning change
@@ -99,6 +105,52 @@ export class ProfilePage implements OnInit {
     this.userSubscription = this.userSvc.appUserInfoObs$.subscribe((user) =>
       this.loadUser(user)
     );
+    this.dysposSubscription = this.agendaSvc.agendaDyspos$.subscribe((dyspos) => {
+      const now = new Date();
+      const today = dyspos.items.find(
+        (it) => it.day === now.getDate() && it.month === now.getMonth() && it.year === now.getFullYear()
+      );
+      this.todayStatus = today?.userDyspo;
+    });
+  }
+
+  get todayStatusLabel(): string {
+    switch (this.todayStatus) {
+      case UserDyspoStatus.DYSPO: return "Dyspo aujourd'hui";
+      case UserDyspoStatus.DYSPOWITHKIDS: return 'Dyspo avec les enfants';
+      case UserDyspoStatus.NODYSPO: return "Pas dyspo aujourd'hui";
+      default: return '';
+    }
+  }
+
+  get zoneLabel(): string {
+    const zone = this.user?.geo_zone;
+    return zone ? 'Zone ' + zone.replace('zone_', '') : '';
+  }
+
+  /**
+   * Interrupteur « J'ai des enfants » : enregistré tout de suite.
+   * En le coupant, le calendrier repasse en dyspo sans enfants (comme l'ancien bouton Sauvegarder).
+   */
+  async onWithKidsChange() {
+    const withKids = !!this.user.with_kids;
+    const uid = this.user.uid!;
+    this.isSavingKids = true;
+    try {
+      await this.userSvc.updateUser({ uid, with_kids: withKids } as AppUser);
+      if (!withKids && this.originalWithKids) {
+        const noCustody = new Array(14).fill(false);
+        await this.agendaSvc.applyCustodySchedule(uid, noCustody);
+        this.originalCustodyDays = noCustody;
+        this.utils.showToastSuccess('Calendrier mis à jour sans les jours de garde');
+      }
+      this.originalWithKids = withKids;
+    } catch (err: any) {
+      this.user.with_kids = !withKids;
+      this.utils.showToastError(err);
+    } finally {
+      this.isSavingKids = false;
+    }
   }
 
   /** Appelé à chaque entrée sur la page Paramètres : repart des données enregistrées. */
@@ -143,6 +195,7 @@ export class ProfilePage implements OnInit {
 
   ngOnDestroy() {
     if (this.userSubscription) this.userSubscription.unsubscribe();
+    this.dysposSubscription?.unsubscribe();
   }
 
   async resetPw() {

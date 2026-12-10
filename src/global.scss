@@ -918,3 +918,59 @@ ion-app[dir="rtl"] {
   --border-radius: 12px;
   font-weight: 600;
 }
+
+// ── Paramètres : sections, cartes et lignes (pages Paramètres et Profil) ────
+.set-section {
+  margin: var(--d-space-5) var(--d-space-5) var(--d-space-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--d-text-tertiary);
+}
+
+.set-card {
+  margin: 0 var(--d-space-4);
+  overflow: hidden;
+  border-radius: var(--d-radius-lg);
+  background: var(--d-surface-1);
+  box-shadow: var(--d-shadow-xs);
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: var(--d-space-3);
+  min-height: 60px;
+  padding: 12px var(--d-space-4);
+  border-bottom: 1px solid var(--d-surface-3);
+  &:last-child { border-bottom: 0; }
+  &.set-tappable { cursor: pointer; }
+  &.set-tappable:active { background: var(--d-surface-2); }
+  ion-toggle { flex: none; }
+}
+
+.set-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--d-radius-md);
+  background: var(--d-brand-light);
+  color: var(--d-brand);
+  font-size: 20px;
+}
+
+.set-text {
+  flex: 1;
+  min-width: 0;
+  .t { font-size: 15px; font-weight: 700; color: var(--d-text-primary); }
+  .s { margin-top: 1px; font-size: 12.5px; color: var(--d-text-secondary); }
+}
+
+.set-chev {
+  flex: none;
+  font-size: 18px;
+  color: var(--d-text-tertiary);
+}

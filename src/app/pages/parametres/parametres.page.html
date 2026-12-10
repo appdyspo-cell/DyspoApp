@@ -5,219 +5,119 @@
 </ion-header>
 
 <ion-content class="bg_color">
-  <ion-list-header style="border-top: 0px">
-    <h2>Mon Profil</h2>
-  </ion-list-header>
+  <app-profile>
+    <!-- Mes récompenses : affiché juste sous la carte profil -->
+    <button class="rw-entry" type="button" (click)="openRewards()">
+      <img class="rw-entry-cup" src="assets/newimg/coupe_recompenses.png" alt="" />
+      <span class="rw-entry-text">
+        <strong>Mes récompenses</strong>
+        <span>Invite tes amis pour gagner<br />des nouveaux badges</span>
+        <span class="rw-entry-tier" *ngIf="rewardsTierLabel">
+          <b><ion-icon name="medal"></ion-icon></b>{{ rewardsTierLabel }}
+        </span>
+      </span>
+      <span class="rw-entry-go"><ion-icon name="chevron-forward"></ion-icon></span>
+    </button>
+  </app-profile>
 
-  <app-profile></app-profile>
-
-  <ion-card class="rewards-entry" button (click)="openRewards()">
-    <div class="rewards-entry-icon"><ion-icon name="gift-outline"></ion-icon></div>
-    <div class="rewards-entry-text">
-      <strong>Mes récompenses</strong>
-      <span>Invite tes amis et débloque des paliers</span>
+  <div class="set-section">Notifications</div>
+  <div class="set-card" *ngIf="appSettings">
+    <div class="set-row">
+      <span class="set-ic"><ion-icon name="chatbubble-ellipses-outline"></ion-icon></span>
+      <div class="set-text">
+        <div class="t">Nouveau message reçu</div>
+        <div class="s">Lorsqu'un utilisateur écrit dans une discussion</div>
+      </div>
+      <ion-toggle aria-label="Nouveau message reçu" [(ngModel)]="appSettings.receiveNotification"></ion-toggle>
     </div>
-    <ion-icon class="rewards-entry-chevron" name="chevron-forward-outline"></ion-icon>
-  </ion-card>
-
-  <ion-list-header>
-    <h2>Notifications</h2>
-  </ion-list-header>
-  <ion-card>
-    <ion-list lines="none" class="ion-no-padding">
-      <div *ngIf="appSettings">
-        <ion-item lines="none">
-          <ion-toggle
-            style="color: var(--d-brand)"
-            [(ngModel)]="appSettings!.receiveNotification"
-            slot="end"
-          ></ion-toggle>
-          <ion-label>
-            Nouveau message reçu
-            <p class="ion-text-wrap">
-              Lorsqu'un utilisateur envoie un message dans une discussion
-            </p></ion-label
-          >
-        </ion-item>
+    <div class="set-row">
+      <span class="set-ic"><ion-icon name="person-add-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Demande en ami</div></div>
+      <ion-toggle aria-label="Demande en ami" [(ngModel)]="appSettings.friendInvitation"></ion-toggle>
+    </div>
+    <div class="set-row">
+      <span class="set-ic"><ion-icon name="calendar-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Invitation à un événement</div></div>
+      <ion-toggle aria-label="Invitation à un événement" [(ngModel)]="appSettings.eventInvitation"></ion-toggle>
+    </div>
+    <div class="set-row">
+      <span class="set-ic"><ion-icon name="sunny-outline"></ion-icon></span>
+      <div class="set-text">
+        <div class="t">Suggestions du week-end</div>
+        <div class="s">Le jeudi, les amis dyspo comme vous samedi ou dimanche</div>
       </div>
-
-      <div>
-        <ion-item lines="none">
-          <ion-toggle
-            style="color: var(--d-brand)"
-            [(ngModel)]="appSettings!.friendInvitation"
-            slot="end"
-          ></ion-toggle>
-          <ion-label> Demande en ami </ion-label>
-        </ion-item>
-      </div>
-
-      <div>
-        <ion-item lines="none">
-          <ion-toggle
-            style="color: var(--d-brand)"
-            [(ngModel)]="appSettings!.eventInvitation"
-            slot="end"
-          ></ion-toggle>
-          <ion-label> Invitation à un événement </ion-label>
-        </ion-item>
-      </div>
-
-      <div *ngIf="appSettings">
-        <ion-item lines="none">
-          <ion-toggle
-            style="color: var(--d-brand)"
-            [(ngModel)]="appSettings!.weekendSuggestion"
-            slot="end"
-          ></ion-toggle>
-          <ion-label>
-            Suggestions du week-end
-            <p class="ion-text-wrap">
-              Le jeudi, les amis dyspo comme vous samedi ou dimanche
-            </p>
-          </ion-label>
-        </ion-item>
-        <ion-item lines="none" *ngIf="appSettings!.weekendSuggestion">
-          <ion-button
-            fill="clear"
-            size="small"
-            class="btn-weekend-preview"
-            [disabled]="isPreviewingWeekend"
-            (click)="previewWeekendSuggestion()"
-          >
-            <ion-icon name="notifications-outline" slot="start"></ion-icon>
-            M'envoyer celle de ce week-end
-          </ion-button>
-        </ion-item>
-      </div>
-
-      <!-- <div *ngIf="appSettings">
-        <ion-item>
-          <ion-toggle
-            style="color: var(--d-brand)"
-            [(ngModel)]="appSettings.receiveEmail"
-            slot="end"
-          ></ion-toggle>
-          <ion-label>
-            <ion-text class="ion-text-capitalize">Equipe Dyspo</ion-text>
-            <p class="ion-text-wrap">
-              Vous souhaitez recevoir des informations et des offres de la part
-              de Dyspo
-            </p>
-          </ion-label>
-        </ion-item>
-      </div> -->
-    </ion-list>
-  </ion-card>
-  <div *ngIf="appSettings">
-    <ion-list-header><h2>Réglages</h2></ion-list-header>
-    <ion-card>
-      <ion-list lines="none" class="ion-no-padding">
-        <div>
-          <ion-item>
-            <ion-toggle
-              style="color: var(--d-brand)"
-              [(ngModel)]="appSettings.shareAgenda"
-              slot="end"
-            ></ion-toggle>
-            <ion-label
-              ><ion-text class="ion-text-capitalize">Agenda</ion-text>
-              <p class="ion-text-wrap">
-                Autoriser les autres membres à avoir accès à mes disponibilités
-              </p>
-            </ion-label>
-          </ion-item>
-        </div>
-
-      </ion-list>
-    </ion-card>
+      <ion-toggle aria-label="Suggestions du week-end" [(ngModel)]="appSettings.weekendSuggestion"></ion-toggle>
+    </div>
+    <div class="set-row set-tappable" *ngIf="appSettings.weekendSuggestion"
+         (click)="!isPreviewingWeekend && previewWeekendSuggestion()">
+      <span class="set-ic"><ion-icon name="notifications-outline"></ion-icon></span>
+      <div class="set-text"><div class="t set-link">M'envoyer celle de ce week-end</div></div>
+      <ion-spinner *ngIf="isPreviewingWeekend" name="dots"></ion-spinner>
+    </div>
   </div>
 
-  <ion-list-header>
-    <h2>Aide & Tutoriel</h2>
-  </ion-list-header>
+  <div class="set-section">Confidentialité</div>
+  <div class="set-card">
+    <div class="set-row" *ngIf="appSettings">
+      <span class="set-ic"><ion-icon name="lock-closed-outline"></ion-icon></span>
+      <div class="set-text">
+        <div class="t">Partager mon agenda</div>
+        <div class="s">Mes amis acceptés voient mes disponibilités</div>
+      </div>
+      <ion-toggle aria-label="Partager mon agenda" [(ngModel)]="appSettings.shareAgenda"></ion-toggle>
+    </div>
+    <div class="set-row set-tappable" (click)="profile?.resetPw()">
+      <span class="set-ic"><ion-icon name="key-outline"></ion-icon></span>
+      <div class="set-text">
+        <div class="t">Mot de passe</div>
+        <div class="s">Recevoir un email pour le changer</div>
+      </div>
+      <ion-icon class="set-chev" name="chevron-forward-outline"></ion-icon>
+    </div>
+  </div>
 
-  <ion-card>
-    <ion-item tappable (click)="openTutorial()" lines="none">
-      <ion-label class="ion-text-wrap text">
-        <ion-icon name="help-circle" class="iconmail" style="color: var(--d-brand)"></ion-icon>
-        <ion-text class="contacttext">Voir le tutoriel Dyspo</ion-text>
-      </ion-label>
-    </ion-item>
-  </ion-card>
-
-  <ion-list-header>
-    <h2>Mentions Légales</h2>
-  </ion-list-header>
-
-  <ion-card>
-    <ion-item tappable (click)="openMail()" lines="none">
-      <ion-label class="ion-text-wrap text">
-        <ion-icon name="mail" class="iconmail" style="color: var(--d-brand)"></ion-icon>
-        <ion-text class="contacttext">Contactez-nous</ion-text>
-      </ion-label>
-    </ion-item>
-    <!-- <ion-item
-      [routerDirection]="'forward'"
-      [routerLink]="['/cgu']"
-      routerLinkActive="active-item"
-      lines="none"
-    > -->
-    <ion-item tappable (click)="openCGU()" lines="none">
-      <ion-label class="ion-text-wrap text">
-        <ion-icon
-          name="information-circle"
-          class="iconmail"
-          style="color: var(--d-brand)"
-        ></ion-icon>
-        <ion-text class="contacttext"
-          >Conditions générales d'utilisation</ion-text
-        >
-      </ion-label>
-    </ion-item>
-    <ion-item tappable (click)="openPrivacy()" lines="none">
-      <ion-label class="ion-text-wrap text">
-        <ion-icon name="man" class="iconmail" style="color: var(--d-brand)"></ion-icon>
-        <ion-text class="contacttext">Politique de confidentialité</ion-text>
-      </ion-label>
-    </ion-item>
-  </ion-card>
+  <div class="set-section">Aide et informations</div>
+  <div class="set-card">
+    <div class="set-row set-tappable" (click)="openTutorial()">
+      <span class="set-ic"><ion-icon name="help-circle-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Voir le tutoriel Dyspo</div></div>
+      <ion-icon class="set-chev" name="chevron-forward-outline"></ion-icon>
+    </div>
+    <div class="set-row set-tappable" (click)="openMail()">
+      <span class="set-ic"><ion-icon name="mail-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Contactez-nous</div></div>
+      <ion-icon class="set-chev" name="chevron-forward-outline"></ion-icon>
+    </div>
+    <div class="set-row set-tappable" (click)="openCGU()">
+      <span class="set-ic"><ion-icon name="document-text-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Conditions générales d'utilisation</div></div>
+      <ion-icon class="set-chev" name="chevron-forward-outline"></ion-icon>
+    </div>
+    <div class="set-row set-tappable" (click)="openPrivacy()">
+      <span class="set-ic"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
+      <div class="set-text"><div class="t">Politique de confidentialité</div></div>
+      <ion-icon class="set-chev" name="chevron-forward-outline"></ion-icon>
+    </div>
+  </div>
 
   <div class="ct-bottom">
-    <ion-button
+    <button
       *ngIf="appVersion"
-      class="dyspo-button"
-      color="tertiary"
-      mode="ios"
+      type="button"
+      class="set-update"
       [disabled]="checkingUpdate"
       (click)="checkForUpdate()"
     >
-      <ion-spinner *ngIf="checkingUpdate" name="dots" slot="start"></ion-spinner>
-      <ion-icon *ngIf="!checkingUpdate" name="refresh-outline" slot="start"></ion-icon>
+      <ion-spinner *ngIf="checkingUpdate" name="dots"></ion-spinner>
+      <ion-icon *ngIf="!checkingUpdate" name="refresh-outline"></ion-icon>
       Rechercher une mise à jour
-    </ion-button>
-    <ion-img
-      src="../../assets/newimg/logo_picto_cgv.png"
-      class="logo"
-    ></ion-img>
+    </button>
+    <ion-img src="../../assets/newimg/logo_picto_cgv.png" class="logo"></ion-img>
     <p class="excepTextSize" *ngIf="appVersion">Version {{ appVersion }}</p>
-    <ion-button
-      class="dyspo-button"
-      color="tertiary"
-      mode="ios"
-      (click)="logout()"
-    >
-      <ion-icon name="log-out-outline" slot="start"></ion-icon>
+    <button type="button" class="set-logout" (click)="logout()">
+      <ion-icon name="log-out-outline"></ion-icon>
       Déconnexion
-    </ion-button>
-    <ion-button
-      mode="ios"
-      class="dyspo-button"
-      color="danger"
-      (click)="deleteAccount()"
-    >
-      <ion-icon name="close-circle-outline" slot="start"></ion-icon>
-      Supprimer mon compte
-    </ion-button>
+    </button>
+    <button type="button" class="set-delete" (click)="deleteAccount()">Supprimer mon compte</button>
   </div>
 </ion-content>
