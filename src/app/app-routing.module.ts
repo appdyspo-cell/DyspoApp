@@ -94,13 +94,6 @@ const routes: Routes = [
       ),
   },
   {
-    path: 'pro-calendar',
-    loadChildren: () =>
-      import('./pages/pro-calendar/pro-calendar.module').then(
-        (m) => m.ProCalendarPageModule
-      ),
-  },
-  {
     path: 'device-contacts',
     loadChildren: () =>
       import('./pages/device-contacts/device-contacts.module').then(
