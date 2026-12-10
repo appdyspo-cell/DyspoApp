@@ -29,7 +29,7 @@
 }
 
 :host .days .on-selected p {
-  font-size: calc(20.8px / var(--d-text-scale, 1));
+  font-size: 1.3em;
 }
 
 :host .p-day {
@@ -44,7 +44,7 @@
 
 :host .primary .days .today p {
   font-weight: 600;
-  font-size: calc(24px / var(--d-text-scale, 1));
+  font-size: 1.5em;
   color: #000 !important;
 }
 
@@ -102,15 +102,6 @@
   overflow: visible;
 }
 
-// Pastille selon le type du premier événement du jour (le rouge perso ne change pas)
-:host .event-badge,
-:host .common-event-badge {
-  &[data-event-type='NOKIDS'] { background: #1e8a4c; } // vert foncé : sans enfants
-  &[data-event-type='KIDS']   { background: #1b5f80; } // bleu foncé : avec enfants
-  &[data-event-type='FREE']   { background: #d9a400; } // jaune foncé : avec ou sans enfants
-  &[data-event-type='SOLO']   { background: #f95812; } // rendez-vous perso
-}
-
 // Jour actuel : léger cercle noir à l'intérieur du rond (n'interfère pas avec le
 // contour pointillé des vacances, qui est à l'extérieur)
 :host button.days-btn.today {
@@ -136,7 +127,7 @@
   pointer-events: none;
 }
 
-// Bulle rose : événement partagé avec des amis (is_multi ou plusieurs membres)
+// Bulle des événements partagés avec des amis (is_multi ou plusieurs membres) : rouge comme les autres
 :host .common-event-badge {
   position: absolute;
   top: 0px;
@@ -144,7 +135,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #E91E8B;
+  background: #f95812;
   border: 1.5px solid #fff;
   z-index: 20;
   pointer-events: none;
@@ -877,8 +868,7 @@ ion-badge {
 
 :host button.days-btn p {
   margin: 0;
-  // Le rond fait 36px : le chiffre garde sa taille même si le téléphone agrandit le texte
-  font-size: calc(24px / var(--d-text-scale, 1));
+  font-size: 1.5em;
   color: #333;
   text-align: center;
 }

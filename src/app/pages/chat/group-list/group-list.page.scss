@@ -133,6 +133,17 @@ ion-segment-button {
     --background: rgba(70, 162, 194, 0.07);
   }
 
+  // Fond dégradé de la couleur du type d'événement (comme la liste du calendrier)
+  &[data-event-type] {
+    --event-color: 249, 88, 18;
+    --event-gradient: linear-gradient(90deg, rgba(var(--event-color), 0.18) 0%, rgba(var(--event-color), 0) 75%);
+    --background: var(--event-gradient);
+    &.wa-item-pinned { --background: var(--event-gradient), rgba(70, 162, 194, 0.07); }
+    &[data-event-type='NOKIDS'] { --event-color: 30, 138, 76; }
+    &[data-event-type='KIDS'] { --event-color: 27, 95, 128; }
+    &[data-event-type='FREE'] { --event-color: 217, 164, 0; }
+  }
+
   .event-avatar {
     width: 48px;
     height: 48px;

@@ -1,4 +1,4 @@
-<ion-header class="ion-no-border wa-header">
+<ion-header class="ion-no-border wa-header" [attr.data-event-type]="agendaEvent ? eventTypeOf(agendaEvent) : null">
   <!-- Default Toolbar -->
   <ion-toolbar *ngIf="!msgSelected" mode="md" color="primary">
     <ion-buttons slot="start">

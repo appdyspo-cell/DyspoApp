@@ -9,6 +9,13 @@
     --min-height: 56px;
   }
 
+  // En-tête de la couleur du type d'événement
+  // (color="primary" impose sa couleur : on passe par la part "background")
+  &[data-event-type] ion-toolbar::part(background) { background: #f95812; }
+  &[data-event-type='NOKIDS'] ion-toolbar::part(background) { background: #29984e; }
+  &[data-event-type='KIDS'] ion-toolbar::part(background) { background: #2d718a; }
+  &[data-event-type='FREE'] ion-toolbar::part(background) { background: #cc9b0b; }
+
   .wa-header-avatar {
     width: 38px;
     height: 38px;

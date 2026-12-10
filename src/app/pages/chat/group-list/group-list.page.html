@@ -34,6 +34,7 @@
         (click)="goToChat(agendaEvent, discussionType.ACTIVE, $event)"
         class="wa-item animate__animated animate__fadeIn"
         [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
+        [attr.data-event-type]="eventTypeOf(agendaEvent)"
       >
         <!-- Photo de l'événement (plus les photos des participants) -->
         <img
@@ -109,6 +110,7 @@
         (click)="goToChat(agendaEvent, discussionType.ARCHIVE, $event)"
         class="wa-item animate__animated animate__fadeIn"
         [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
+        [attr.data-event-type]="eventTypeOf(agendaEvent)"
       >
         <!-- Photo de l'événement (plus les photos des participants) -->
         <img

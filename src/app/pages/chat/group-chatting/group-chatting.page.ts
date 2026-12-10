@@ -689,6 +689,11 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     this.calendarSvc.promptAddToCalendar(this.agendaEvent);
   }
 
+  eventTypeOf(ev: AgendaEvent): string {
+    const isShared = ev.is_multi || (ev.members_uid?.length ?? 0) > 1;
+    return ev.type ?? (isShared ? AgendaEventType.NOKIDS : AgendaEventType.SOLO);
+  }
+
   async openEvent() {
     const modal = await this.modalCtrl.create({
       component: AgendaEventInfoComponent,

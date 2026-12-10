@@ -132,6 +132,11 @@ export class GroupListPage implements OnInit, OnDestroy {
     });
   }
 
+  eventTypeOf(ev: AgendaEvent): string {
+    const isShared = ev.is_multi || (ev.members_uid?.length ?? 0) > 1;
+    return ev.type ?? (isShared ? AgendaEventType.NOKIDS : AgendaEventType.SOLO);
+  }
+
   isFavorite(uid: string): boolean {
     return this.favoriteUids.has(uid);
   }
