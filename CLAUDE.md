@@ -30,7 +30,7 @@ npm uninstall <pkg> --legacy-peer-deps
 
 Work happens on two machines (Mac for iOS, Windows PC with the Android keystore). iOS and Android **always ship the same version number** from the same code.
 
-Current versionCode: **75** (v1.4.9) (updated by `npm run bump`). Always check Play Console for the last used versionCode before bumping — Play Console rejects codes already submitted even if unpublished.
+Current versionCode: **76** (v1.4.10) (updated by `npm run bump`). Always check Play Console for the last used versionCode before bumping — Play Console rejects codes already submitted even if unpublished.
 
 1. `git pull` — get what was pushed from the other machine. `ios-prod` / `android-prod` run `scripts/check-sync.js` first and **refuse to build** if the branch is behind `origin`, or if iOS and Android versions differ (emergency bypass: `SKIP_SYNC_CHECK=1`).
 2. `npm run bump` (or `-- minor`, `-- major`, `-- x.y.z`) — `scripts/bump-version.js` sets the same version in `android/prod/app/build.gradle` (versionName, versionCode +1), `ios/prod/App/App.xcodeproj/project.pbxproj` (MARKETING_VERSION, CURRENT_PROJECT_VERSION +1) and `package.json`. If the Play Console already used that versionCode: `npm run bump -- <same version> --android-code <last+1>`. Never edit these numbers by hand.
