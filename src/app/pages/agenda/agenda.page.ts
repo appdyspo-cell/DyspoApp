@@ -111,7 +111,7 @@ export class AgendaPage implements AfterViewInit {
   agendaModes = AgendaMode;
   UserDyspoStatus = UserDyspoStatus;
 
-  // ── Remplissage des dispos (mode pinceau) ──
+  // ── Remplissage des dyspos (mode pinceau) ──
   /** Couleur appliquée aux jours touchés ou balayés */
   brush: UserDyspoStatus = UserDyspoStatus.DYSPO;
   /** Astuce « glissez le doigt » affichée la première fois seulement */
@@ -273,7 +273,7 @@ export class AgendaPage implements AfterViewInit {
     }
   }
 
-  // ── Remplissage des dispos ──────────────────────────────────────────────────
+  // ── Remplissage des dyspos ──────────────────────────────────────────────────
 
   get isEditMode(): boolean {
     return this.agendaMode === AgendaMode.EDIT;

@@ -188,7 +188,7 @@ export class MonthComponent implements ControlValueAccessor, AfterViewInit {
   @Input()
   public eventTypes: Map<string, string> = new Map();
   /**
-   * Mode « pinceau » (remplissage des dispos) : statut appliqué aux jours touchés
+   * Mode « pinceau » (remplissage des dyspos) : statut appliqué aux jours touchés
    * ou balayés. null = comportement historique (cycle des statuts au toucher).
    */
   @Input()
