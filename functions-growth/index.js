@@ -256,9 +256,21 @@ function wantsSuggestions(user) {
 
 // ── Jeudi 18 h : envoi à tous ───────────────────────────────────────────────
 
+/**
+ * Interrupteur de l'envoi automatique du jeudi. En pause tant que la version de
+ * l'app qui gère ces notifications (1.4.10) n'est pas publiée sur les deux stores.
+ * Le test depuis l'app (previewWeekendSuggestion) n'est pas concerné.
+ * Pour réactiver : true, puis firebase deploy --only functions:growth:weekendSuggestions --project prod
+ */
+const WEEKEND_AUTO_ENABLED = false;
+
 exports.weekendSuggestions = onSchedule(
   { schedule: '0 18 * * 4', timeZone: TZ, timeoutSeconds: 540, memory: '512MiB' },
   async () => {
+    if (!WEEKEND_AUTO_ENABLED) {
+      logger.info('weekendSuggestions en pause (WEEKEND_AUTO_ENABLED = false) : aucun envoi');
+      return;
+    }
     const weekend = upcomingWeekend();
     const loader = createLoader();
     const usersSnap = await db.collection('users').get();
