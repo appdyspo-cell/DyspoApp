@@ -97,3 +97,9 @@ src/environments/environment.prod.ts
 *.jks
 *.keystore
 *.p12
+
+# Fichiers locaux à ce PC / générés — ne jamais pousser
+.claude/settings.local.json
+android/prod/app/release/
+images/
+scripts/db-test.ps1
