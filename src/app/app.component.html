@@ -1,12 +1,45 @@
 <ion-app>
 
   <!-- ── Écran de démarrage ────────────────────────────────────────────────── -->
-  <div class="startup-loader" [class.startup-loader--out]="!isLoading">
-    <img src="assets/logo_login.png" class="startup-loader__logo" alt="Dyspo" />
-    <div class="startup-loader__bubbles">
-      <span class="startup-bubble"></span>
-      <span class="startup-bubble"></span>
-      <span class="startup-bubble"></span>
+  <!-- Le rond noir du fantôme tombe en fondu avec deux rebonds, puis le texte,
+       le slogan et les pastilles de statut apparaissent. -->
+  <div class="startup-loader" [class.startup-loader--out]="!isLoading" aria-label="Dyspo">
+    <div class="startup-scene">
+      <span class="startup-blob startup-blob--blue"></span>
+      <span class="startup-blob startup-blob--green"></span>
+      <span class="startup-blob startup-blob--yellow"></span>
+
+      <div class="startup-center">
+        <svg class="startup-logo" viewBox="260 250 520 510" aria-hidden="true">
+          <g class="startup-disc">
+            <g class="startup-squash">
+              <circle cx="513" cy="505" r="243" fill="#000" />
+              <g class="startup-ghost">
+                <path
+                  d="M392 632 V465 C398 380 440 325 516 325 C592 325 628 380 634 465 V632 L594 597 L554 633 L514 588 L476 633 L438 589 Z"
+                  fill="none" stroke="#fff" stroke-width="15" />
+                <circle class="startup-eye" cx="464" cy="450" r="20" fill="#fff" />
+                <circle class="startup-eye" cx="566" cy="450" r="20" fill="#fff" />
+              </g>
+            </g>
+          </g>
+          <circle class="startup-dot" cx="736" cy="294" r="32" fill="#000" />
+        </svg>
+
+        <!-- Vrai logo texte « dyspo! » (partie basse de logo_login.png) -->
+        <div class="startup-word">
+          <img src="assets/logo_login.png" alt="" />
+        </div>
+
+        <p class="startup-tag">On se voit quand ?</p>
+
+        <div class="startup-dots">
+          <i class="startup-dots__dyspo"></i>
+          <i class="startup-dots__kids"></i>
+          <i class="startup-dots__free"></i>
+          <i class="startup-dots__nodyspo"></i>
+        </div>
+      </div>
     </div>
   </div>
 

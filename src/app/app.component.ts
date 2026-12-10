@@ -457,9 +457,14 @@ export class AppComponent {
     return 0;
   }
 
+  /** Début de l'animation de démarrage : on la laisse aller au bout avant de la masquer */
+  private readonly startupShownAt = Date.now();
+  private static readonly STARTUP_MIN_MS = 2500;
+
   private hideStartupLoader() {
-    this.isLoading = false;
     // SplashScreen.hide() déjà appelé au boot (200ms) — pas besoin ici
+    const wait = Math.max(0, AppComponent.STARTUP_MIN_MS - (Date.now() - this.startupShownAt));
+    setTimeout(() => this.ngZone.run(() => (this.isLoading = false)), wait);
   }
 
   async initAllServices(uid: string) {
