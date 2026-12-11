@@ -1,4 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild } from '@angular/core';
+import { CalendarComponent } from 'src/app/calendar/components/calendar.component';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import {
   ActionSheetController,
@@ -49,7 +50,7 @@ import { cloneDeep } from 'lodash';
 import { AgendaEventInfoComponent } from 'src/app/components/agenda-event-info/agenda-event-info.component';
 import { UserService } from 'src/app/services/user.service';
 import { Preferences } from '@capacitor/preferences';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 
 const BRUSH_HINT_KEY = 'DYSPO_BRUSH_HINT';
 
@@ -74,6 +75,7 @@ export enum AgendaMode {
 })
 export class AgendaPage implements AfterViewInit {
   @ViewChild('mydiv') mydiv!: ElementRef;
+  @ViewChild(CalendarComponent) calendarCmp?: CalendarComponent;
   agendaModeEnum = AgendaMode;
   calendar = {
     mode: 'month' as CalendarMode,
@@ -250,6 +252,7 @@ export class AgendaPage implements AfterViewInit {
   }
 
   ionViewWillEnter() {
+    this.calendarCmp?.playDayDrop();
     this.buildCalendarEventDates();
     if (this.calendarMonthData) {
       this.tagCalendarEventsDataForMonth();
@@ -468,7 +471,7 @@ export class AgendaPage implements AfterViewInit {
 
     const sheet = await this.actionSheetCtrl.create({
       header: `Remplir en « ${this.brushLabel(brush)} »`,
-      cssClass: 'dyspo-sheet',
+      cssClass: ['dyspo-sheet', 'dyspo-sheet-shortcuts'],
       buttons,
     });
     await sheet.present();
@@ -484,7 +487,7 @@ export class AgendaPage implements AfterViewInit {
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: {
             showHelper: ShowHelper.AGENDA,
           },
@@ -868,7 +871,7 @@ export class AgendaPage implements AfterViewInit {
 
   async openHelp() {
     const modal = await this.modalCtrl.create({
-      component: HelperComponent,
+      ...HELPER_MODAL,
       componentProps: { showHelper: ShowHelper.AGENDA },
     });
     modal.present();

@@ -129,19 +129,23 @@ ion-segment-button {
 
   &::part(native) { padding-right: 0; }
 
-  &.wa-item-pinned {
-    --background: rgba(70, 162, 194, 0.07);
-  }
-
-  // Fond dégradé de la couleur du type d'événement (comme la liste du calendrier)
+  // Fine bande à gauche, de la couleur du type d'événement (comme la liste du calendrier)
   &[data-event-type] {
-    --event-color: 249, 88, 18;
-    --event-gradient: linear-gradient(90deg, rgba(var(--event-color), 0.18) 0%, rgba(var(--event-color), 0) 75%);
-    --background: var(--event-gradient);
-    &.wa-item-pinned { --background: var(--event-gradient), rgba(70, 162, 194, 0.07); }
-    &[data-event-type='NOKIDS'] { --event-color: 30, 138, 76; }
-    &[data-event-type='KIDS'] { --event-color: 27, 95, 128; }
-    &[data-event-type='FREE'] { --event-color: 217, 164, 0; }
+    --event-color: #f95812; // perso
+
+    &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo-dark); }
+    &[data-event-type='KIDS'] { --event-color: var(--d-dyspo-kids); }
+    &[data-event-type='FREE'] { --event-color: #f5c842; }
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 3px;
+      background: var(--event-color);
+      pointer-events: none;
+    }
   }
 
   .event-avatar {
@@ -207,17 +211,9 @@ ion-segment-button {
       white-space: nowrap;
 
       &.wa-time-unread {
-        color: var(--d-brand);
+        color: var(--event-color, var(--d-brand));
         font-weight: 700;
       }
-    }
-
-    .wa-star {
-      font-size: 18px;
-      color: var(--d-surface-3);
-      transition: color var(--d-duration-fast) var(--d-ease);
-
-      &.wa-star-active { color: #ffc107; }
     }
   }
 
@@ -262,7 +258,7 @@ ion-segment-button {
       }
 
       .wa-unread-badge {
-        --background: var(--d-brand-dark);
+        --background: var(--event-color, var(--d-brand));
         --color: #fff;
         --padding-start: 6px;
         --padding-end: 6px;

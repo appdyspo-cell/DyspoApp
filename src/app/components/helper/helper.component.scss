@@ -14,6 +14,7 @@ ion-content {
 }
 
 .helper-card {
+  will-change: transform; // zoom d'ouverture plus fluide
   background: var(--d-surface-1);
   border-radius: 20px;
   overflow: hidden;

@@ -16,7 +16,7 @@ import {
   Platform,
 } from '@ionic/angular';
 import { Observable, Subscription } from 'rxjs';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 import { FriendProfileComponent } from 'src/app/components/friend-profile/friend-profile.component';
 import {
   AppDeviceContact,
@@ -217,7 +217,7 @@ export class FriendsPage implements OnInit {
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: {
             showHelper: ShowHelper.FRIENDS,
           },

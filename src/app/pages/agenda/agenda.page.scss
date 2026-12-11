@@ -211,14 +211,6 @@ ion-list {
   }
 }
 
-// ── Bouton chat dans la liste des événements ──────────────────────────────────
-
-.btn-list-chat {
-  --color: var(--d-brand);
-  --color-hover: var(--ion-color-tertiary-shade);
-  --background-hover: rgba(53, 134, 162, 0.1);
-}
-
 // ── Boutons mode édition ──────────────────────────────────────────────────────
 
 .btn-agenda-edit {
@@ -287,19 +279,37 @@ ion-list {
   --background-hover: rgba(53, 134, 162, 0.1);
   --background-focused: rgba(53, 134, 162, 0.1);
 
+  // Bouton resserré : laisse la place au titre « Calendrier »
+  --padding-start: 0;
+  --padding-end: 0;
+  width: 34px;
+
   ion-icon { font-size: 22px; }
 }
 
-// Événements passés grisés dans la liste sous le calendrier
-// Liste sous le calendrier : léger dégradé de la couleur du type d'événement
-// (mêmes couleurs que les pastilles du calendrier)
-ion-list ion-item[data-event-type] {
-  --event-color: 249, 88, 18; // perso
-  --background: linear-gradient(90deg, rgba(var(--event-color), 0.18) 0%, rgba(var(--event-color), 0) 75%);
+ion-header ion-title {
+  padding-inline-end: 2px;
+}
 
-  &[data-event-type='NOKIDS'] { --event-color: 30, 138, 76; }
-  &[data-event-type='KIDS']   { --event-color: 27, 95, 128; }
-  &[data-event-type='FREE']   { --event-color: 217, 164, 0; }
+// Événements passés grisés dans la liste sous le calendrier
+// Liste sous le calendrier : fine bande à gauche, de la couleur du type d'événement
+// (mêmes couleurs que l'en-tête de la discussion)
+ion-list ion-item[data-event-type] {
+  --event-color: #f95812; // perso
+
+  &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo-dark); }
+  &[data-event-type='KIDS']   { --event-color: var(--d-dyspo-kids); }
+  &[data-event-type='FREE']   { --event-color: #f5c842; }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: 3px;
+    background: var(--event-color);
+    pointer-events: none;
+  }
 }
 
 ion-item.past-event {
@@ -314,10 +324,16 @@ ion-item.past-event {
   display: none;
 }
 
-.btn-fill-dyspos {
+// Idem sur les petits téléphones
+@media (max-width: 374px) {
+  .fill-label-end { display: none; }
+}
+
+// « ion-buttons » : sans lui, Ionic impose des angles presque droits dans les barres
+ion-buttons .btn-fill-dyspos {
   --background: var(--d-brand-dark);
   --color: #fff;
-  --border-radius: 20px;
+  --border-radius: 10px;
   --padding-start: 12px;
   --padding-end: 12px;
   --box-shadow: none;
@@ -336,7 +352,7 @@ ion-item.past-event {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 12px 0;
+  margin: 8px 12px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--d-dyspo-kids-light);

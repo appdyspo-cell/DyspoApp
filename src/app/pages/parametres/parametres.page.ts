@@ -27,7 +27,7 @@ import { Preferences } from '@capacitor/preferences';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { ShowHelper } from 'src/app/models/models';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 import {
   RemoteConfig,
   fetchAndActivate,
@@ -171,7 +171,7 @@ export class ParametresPage implements OnInit {
         const { value } = await Preferences.get({ key: showHelper });
         if (value) continue;
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: { showHelper },
         });
         await modal.present();

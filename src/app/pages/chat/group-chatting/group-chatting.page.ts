@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ViewRef,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CameraSource } from '@capacitor/camera';
@@ -18,9 +19,10 @@ import { format, isSameDay, parseISO } from 'date-fns';
 import { cloneDeep, reduce } from 'lodash';
 import { Subscription, take } from 'rxjs';
 import { ChatMenuComponent } from 'src/app/components/chat-menu/chat-menu.component';
+import { LIGHTBOX_MODAL } from 'src/app/components/lightbox-modal';
 import { DyspoViewerComponent } from 'src/app/components/dyspo-viewer/dyspo-viewer.component';
 import { AttachmentPreviewComponent, AttachmentPreviewResult } from 'src/app/components/attachment-preview/attachment-preview.component';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 import { Preferences } from '@capacitor/preferences';
 import {
   AgendaEvent,
@@ -200,7 +202,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
       const { value } = await Preferences.get({ key: ShowHelper.GROUP_CHAT });
       if (!value) {
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: { showHelper: ShowHelper.GROUP_CHAT },
         });
         modal.present();
@@ -214,6 +216,8 @@ export class GroupChattingPage implements OnInit, OnDestroy {
       this.agendaEvent
     );
     this.msgList = fetchedMessages.messages;
+    // Tout tient dans le premier lot : rien de plus ancien à charger
+    this.allIsLoaded = fetchedMessages.messages.length < this.limit;
 
     this.firstVisibleMessageDoc = fetchedMessages.firstVisibleMessageDoc;
     console.log('First visible msg ', this.firstVisibleMessageDoc?.data());
@@ -223,7 +227,10 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     this.chatSvc.listenMessages(this.agendaEvent);
 
     this.messagesSubscription = this.chatSvc.messages$.subscribe((data) => {
-      this.msgList = data.messages;
+      // Le service ne suit que les derniers messages : on garde les plus anciens déjà chargés
+      const oldestMs = data.messages[0]?.time_ms;
+      const older = this.msgList.filter((msg) => msg.time_ms < oldestMs);
+      this.msgList = [...older, ...data.messages];
       this.changeDetectorRef.detectChanges();
 
       //Wait the last message Set zero to unread msgs
@@ -398,49 +405,51 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   }
 
   async getMore() {
+    if (!this.firstVisibleMessageDoc || this.allIsLoaded) {
+      this.loading = false;
+      return;
+    }
     this.loading = true;
 
-    console.log('Get More');
-
-    if (!this.firstVisibleMessageDoc || this.allIsLoaded) return;
-
-    const fetchedPreviousMessages: GetMessagesResult =
-      await this.chatSvc.getPreviousMessages(
+    let previous: GetMessagesResult | undefined;
+    try {
+      previous = await this.chatSvc.getPreviousMessages(
         this.agendaEvent,
         this.firstVisibleMessageDoc
       );
+    } catch (e) {
+      console.error('getMore', e); // pas de réseau : on réessaiera au prochain défilement
+    }
 
     this.loading = false;
-
-    if (fetchedPreviousMessages.messages.length === 0) {
-      this.allIsLoaded = true;
-      this.firstVisibleMessageDoc = undefined;
+    // Firestore peut répondre hors zone Angular : sans cela le chargement resterait affiché
+    if ((this.changeDetectorRef as ViewRef).destroyed) return;
+    if (!previous) {
+      this.changeDetectorRef.detectChanges();
       return;
-    } else {
-      if (this.msgList.length === 0) return;
-      const firstMessageOfListUid = this.msgList[0].uid;
-      this.msgList = fetchedPreviousMessages.messages.concat(this.msgList);
-      this.firstVisibleMessageDoc =
-        fetchedPreviousMessages.firstVisibleMessageDoc;
-
-      // console.log('firstvisible ', this.firstVisibleMessageDoc?.data());
-      setTimeout(() => {
-        const elt = window.document.getElementById(firstMessageOfListUid);
-        if (elt) {
-          const yPosition = elt.getBoundingClientRect().y;
-          // console.log(
-          //   'yPosition of ' + firstMessageOfListUid + ' = ' + yPosition
-          // );
-          this.content.scrollToPoint(0, yPosition - 150, 250);
-        }
-      }, 20);
     }
+
+    this.allIsLoaded = previous.messages.length < this.limit;
+    this.firstVisibleMessageDoc = previous.firstVisibleMessageDoc;
+    const firstMessageOfListUid = this.msgList[0]?.uid;
+    this.msgList = previous.messages.concat(this.msgList);
+    this.changeDetectorRef.detectChanges();
+    if (previous.messages.length === 0 || !firstMessageOfListUid) return;
+
+    setTimeout(() => {
+      const elt = window.document.getElementById(firstMessageOfListUid);
+      if (elt) {
+        const yPosition = elt.getBoundingClientRect().y;
+        this.content.scrollToPoint(0, yPosition - 150, 250);
+      }
+    }, 20);
   }
 
   onScroll(event: any): void {
     //console.log('onScroll', event);
     if (
       this.loading ||
+      !this.firstVisibleMessageDoc ||
       this.msgList.length >= this.maxMsg ||
       this.allIsLoaded
     ) {
@@ -659,6 +668,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   async openImage(msg: ChatMessage, event: any) {
     event?.stopPropagation();
     const modal = await this.modalCtrl.create({
+      ...LIGHTBOX_MODAL,
       component: DyspoViewerComponent,
       componentProps: {
         image: msg.image,

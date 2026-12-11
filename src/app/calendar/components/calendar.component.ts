@@ -105,7 +105,7 @@ interface CompatibleIcons {
       >
       </ion-calendar-week>
 
-      <div [class]="'month-slide-wrapper ' + slideClass">
+      <div [class]="'month-slide-wrapper ' + slideClass + (dayDrop ? ' days-drop' : '')">
         <ion-calendar-month
           [componentMode]="true"
           [(ngModel)]="_calendarMonthValue"
@@ -187,6 +187,9 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
 
   public monthOpt!: CalendarMonth;
   public slideClass = '';
+  /** Apparition des jours en cascade (voir month.component.scss) */
+  public dayDrop = false;
+  private dayDropTimer?: ReturnType<typeof setTimeout>;
 
   @Input()
   public format: string = defaults.DATE_FORMAT;
@@ -272,7 +275,18 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
   ngOnInit(): void {
     this.initOpt();
     this.monthOpt = this.createMonth(new Date().getTime());
+    this.playDayDrop();
     console.log('Month opt', this.monthOpt);
+  }
+
+  /**
+   * Les jours tombent l'un après l'autre. La classe est retirée ensuite, pour qu'une
+   * mise à jour des données ne relance pas l'animation.
+   */
+  playDayDrop() {
+    this.dayDrop = true;
+    clearTimeout(this.dayDropTimer);
+    this.dayDropTimer = setTimeout(() => { this.dayDrop = false; }, 1400);
   }
 
   getViewDate() {
@@ -374,6 +388,7 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
     });
     this.monthOpt = this.createMonth(nextTime);
     this.slideClass = 'page-flip-forward';
+    this.playDayDrop();
     setTimeout(() => { this.slideClass = ''; }, 500);
   }
 
@@ -394,6 +409,7 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
     });
     this.monthOpt = this.createMonth(backTime);
     this.slideClass = 'page-flip-backward';
+    this.playDayDrop();
     setTimeout(() => { this.slideClass = ''; }, 500);
   }
 
@@ -414,6 +430,7 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
     });
     this.monthOpt = this.createMonth(newMonth);
     this.slideClass = isForward ? 'page-flip-forward' : 'page-flip-backward';
+    this.playDayDrop();
     setTimeout(() => { this.slideClass = ''; }, 500);
   }
 

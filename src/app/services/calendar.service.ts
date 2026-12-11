@@ -11,7 +11,7 @@ export class CalendarService {
 
   /** URL de base Firebase Hosting selon l'environnement */
   private readonly hostingBase = environment.production
-    ? 'https://dyspo-2bb43.web.app'
+    ? 'https://hello.dyspo.app'
     : 'https://dyspo-test.web.app';
 
   constructor(

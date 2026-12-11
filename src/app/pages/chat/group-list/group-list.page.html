@@ -33,7 +33,6 @@
         *ngFor="let agendaEvent of filteredActive; let i=index;"
         (click)="goToChat(agendaEvent, discussionType.ACTIVE, $event)"
         class="wa-item animate__animated animate__fadeIn"
-        [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
         [attr.data-event-type]="eventTypeOf(agendaEvent)"
       >
         <!-- Photo de l'événement (plus les photos des participants) -->
@@ -54,12 +53,6 @@
               <span class="wa-time" [ngClass]="{'wa-time-unread': (chatrooms[agendaEvent.uid!]?.count || 0) > 0}">
                 {{getLastMessageDate(agendaEvent)}}
               </span>
-              <ion-icon
-                class="wa-star"
-                [name]="isFavorite(agendaEvent.uid!) ? 'star' : 'star-outline'"
-                [class.wa-star-active]="isFavorite(agendaEvent.uid!)"
-                (click)="toggleFavorite(agendaEvent.uid!, $event)"
-              ></ion-icon>
             </div>
           </div>
 
@@ -76,7 +69,7 @@
                 *ngIf="chatrooms[agendaEvent.uid!] && !chatrooms[agendaEvent.uid!].isNotifications"
                 name="volume-mute" class="wa-mute-icon"
               ></ion-icon>
-              <ion-badge color="success" class="wa-unread-badge" *ngIf="(chatrooms[agendaEvent.uid!]?.count || 0) > 0">
+              <ion-badge class="wa-unread-badge" *ngIf="(chatrooms[agendaEvent.uid!]?.count || 0) > 0">
                 {{chatrooms[agendaEvent.uid!].count}}
               </ion-badge>
             </div>
@@ -109,7 +102,6 @@
         *ngFor="let agendaEvent of filteredArchived; let i=index;"
         (click)="goToChat(agendaEvent, discussionType.ARCHIVE, $event)"
         class="wa-item animate__animated animate__fadeIn"
-        [class.wa-item-pinned]="isFavorite(agendaEvent.uid!)"
         [attr.data-event-type]="eventTypeOf(agendaEvent)"
       >
         <!-- Photo de l'événement (plus les photos des participants) -->
@@ -130,12 +122,6 @@
               <span class="wa-time" [ngClass]="{'wa-time-unread': (chatrooms[agendaEvent.uid!]?.count || 0) > 0}">
                 {{getLastMessageDate(agendaEvent)}}
               </span>
-              <ion-icon
-                class="wa-star"
-                [name]="isFavorite(agendaEvent.uid!) ? 'star' : 'star-outline'"
-                [class.wa-star-active]="isFavorite(agendaEvent.uid!)"
-                (click)="toggleFavorite(agendaEvent.uid!, $event)"
-              ></ion-icon>
             </div>
           </div>
 
@@ -152,7 +138,7 @@
                 *ngIf="chatrooms[agendaEvent.uid!] && !chatrooms[agendaEvent.uid!].isNotifications"
                 name="volume-mute" class="wa-mute-icon"
               ></ion-icon>
-              <ion-badge color="success" class="wa-unread-badge" *ngIf="(chatrooms[agendaEvent.uid!]?.count || 0) > 0">
+              <ion-badge class="wa-unread-badge" *ngIf="(chatrooms[agendaEvent.uid!]?.count || 0) > 0">
                 {{chatrooms[agendaEvent.uid!].count}}
               </ion-badge>
             </div>

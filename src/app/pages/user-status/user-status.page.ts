@@ -38,7 +38,7 @@ import { PluginListenerHandle } from '@capacitor/core';
 import { NavigationExtras } from '@angular/router';
 import { NotificationService } from 'src/app/services/notification.service';
 import { Preferences } from '@capacitor/preferences';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 
 @Component({
     selector: 'app-user-status',
@@ -223,7 +223,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: {
             showHelper: ShowHelper.DASHBOARD,
           },

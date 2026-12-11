@@ -38,6 +38,7 @@ import { CalendarService } from 'src/app/services/calendar.service';
 import { FriendsService } from 'src/app/services/friends.service';
 import { UserService } from 'src/app/services/user.service';
 import { UtilsService } from 'src/app/services/utils.service';
+import { LIGHTBOX_MODAL } from '../lightbox-modal';
 import { DyspoViewerComponent } from '../dyspo-viewer/dyspo-viewer.component';
 import { FriendProfileComponent } from '../friend-profile/friend-profile.component';
 
@@ -736,10 +737,9 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
   async openImage(image: string, event: any) {
     event?.stopPropagation();
     const modal = await this.modalCtrl.create({
+      ...LIGHTBOX_MODAL,
       component: DyspoViewerComponent,
       componentProps: { image },
-      cssClass: 'dyspo-viewer-modal',
-      animated: true,
     });
     modal.present();
   }

@@ -6,7 +6,7 @@ import { debounceTime } from 'rxjs/operators';
 import { AlertController, ModalController, NavController, SelectChangeEventDetail } from '@ionic/angular';
 import { IonSelectCustomEvent } from '@ionic/core';
 import { Preferences } from '@capacitor/preferences';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 
 import {
   add,
@@ -49,6 +49,8 @@ import {
   ShowHelper,
   UserDyspoStatus,
 } from 'src/app/models/models';
+import { fadeBackTransition } from 'src/app/components/celebration/fade-transition';
+import { CelebrationService } from 'src/app/services/celebration.service';
 import { AgendaService } from 'src/app/services/agenda.service';
 import { FriendsService } from 'src/app/services/friends.service';
 import { LoggerService } from 'src/app/services/logger.service';
@@ -151,7 +153,8 @@ export class CreateEventPage implements OnInit, OnDestroy {
     private zone: NgZone,
     private modalCtrl: ModalController,
     private alertCtrl: AlertController,
-    private shareSvc: ShareService
+    private shareSvc: ShareService,
+    private celebrationSvc: CelebrationService
   ) {
     this.uid = this.userSvc.userInfo?.uid!;
     if ((window as any).google?.maps?.places) {
@@ -453,7 +456,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
       const { value } = await Preferences.get({ key: ShowHelper.CREATE_EVENT });
       if (!value) {
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: { showHelper: ShowHelper.CREATE_EVENT },
         });
         modal.present();
@@ -575,7 +578,17 @@ export class CreateEventPage implements OnInit, OnDestroy {
           }
         }
 
-        this.navCtrl.pop();
+        if (this.mode === 'new') {
+          // « envoyé » seulement s'il y a des invités (pas pour un événement perso)
+          const sent = this.agendaEvent.members_invited_uid.length > 0;
+          await this.celebrationSvc.show(
+            'Ton événement',
+            sent ? 'a bien été envoyé\u00a0!' : 'a bien été créé\u00a0!',
+            () => this.navCtrl.navigateBack('/tabs/user-status', { animated: true, animation: fadeBackTransition })
+          );
+        } else {
+          this.navCtrl.pop();
+        }
       } else {
         this.utils.showToastError("Veuillez donner un titre à l'événement");
         return;

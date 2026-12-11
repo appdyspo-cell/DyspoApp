@@ -8,7 +8,14 @@
   <app-profile>
     <!-- Mes récompenses : affiché juste sous la carte profil -->
     <button class="rw-entry" type="button" (click)="openRewards()">
-      <img class="rw-entry-cup" src="assets/newimg/coupe_recompenses.png" alt="" />
+      <span class="rw-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <!-- Même image découpée en 4 : la coupe, puis chacun des 3 traits, qui scintillent séparément -->
+      <span class="rw-entry-cup">
+        <img src="assets/newimg/coupe_recompenses.png" alt="" />
+        <img class="rw-ray rw-ray--1" src="assets/newimg/coupe_recompenses.png" alt="" />
+        <img class="rw-ray rw-ray--2" src="assets/newimg/coupe_recompenses.png" alt="" />
+        <img class="rw-ray rw-ray--3" src="assets/newimg/coupe_recompenses.png" alt="" />
+      </span>
       <span class="rw-entry-text">
         <strong>Mes récompenses</strong>
         <span>Invite tes amis pour gagner<br />des nouveaux badges</span>

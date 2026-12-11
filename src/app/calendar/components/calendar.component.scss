@@ -96,13 +96,13 @@
 /* ── Animation slide changement de mois ── */
 
 @keyframes slideFromRight {
-  from { transform: translateX(44px); opacity: 0; }
-  to   { transform: translateX(0);    opacity: 1; }
+  from { transform: translateX(44px); }
+  to   { transform: translateX(0); }
 }
 
 @keyframes slideFromLeft {
-  from { transform: translateX(-44px); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
+  from { transform: translateX(-44px); }
+  to   { transform: translateX(0); }
 }
 
 /* cubic-bezier spring : légère impulsion (overshoot) avant de se stabiliser */

@@ -185,6 +185,51 @@ ion-item:last-child {
 .chip-container {
   justify-content: center;
   flex-wrap: wrap;
+
+  // Le gap suffit : la marge droite globale des chips décalait le centrage
+  ion-chip { margin: 0; }
+
+  // Pastilles + entonnoir sur une seule ligne, même sur petit écran
+  &--sort {
+    flex-wrap: nowrap;
+    padding-left: var(--d-space-2);
+    padding-right: var(--d-space-2);
+
+    ion-chip { flex-shrink: 0; }
+  }
+}
+
+// Bouton de tri, au format d'« Enregistrer » en plus petit
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--d-radius-pill);
+  background: var(--d-brand-dark);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon { font-size: 16px; }
+
+  &:active { opacity: 0.85; }
+
+  &--round {
+    flex: none;
+    width: 36px;
+    padding: 0;
+  }
+}
+
+// Pastille d'en-tête de catégorie : même écart avec le trait des deux côtés
+.dyspo-section ion-chip {
+  margin: 0 8px;
 }
 
 // ── Bouton Inviter par SMS ────────────────────────────────────────────────────

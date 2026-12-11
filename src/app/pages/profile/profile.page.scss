@@ -53,16 +53,20 @@
 // ── Carte profil ──────────────────────────────────────────────────────────────
 
 .pf-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   margin-top: var(--d-space-4);
+}
+
+.pf-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
   padding: var(--d-space-4);
 }
 
 .pf-avatar {
   position: relative;
-  flex: none;
+  grid-row: 1 / span 2;
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -98,7 +102,7 @@
 }
 
 .pf-who {
-  flex: 1;
+  grid-column: 2;
   min-width: 0;
 }
 
@@ -121,15 +125,19 @@
 
 .pf-status {
   display: inline-flex;
+  grid-column: 2 / -1;
+  justify-self: start;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   margin-top: 6px;
   padding: 2px 10px;
   border-radius: var(--d-radius-pill);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 
-  i { width: 8px; height: 8px; border-radius: 50%; }
+  i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 
   &.pf-status-DYSPO         { background: var(--d-dyspo-light); color: #1f8a4c; i { background: var(--d-dyspo-dark); } }
   &.pf-status-DYSPOWITHKIDS { background: var(--d-dyspo-kids-light); color: var(--d-dyspo-kids-dark); i { background: var(--d-dyspo-kids); } }
@@ -137,7 +145,8 @@
 }
 
 .pf-edit {
-  flex: none;
+  grid-column: 3;
+  grid-row: 1;
   padding: 8px 14px;
   border: 0;
   border-radius: var(--d-radius-pill);
@@ -148,9 +157,28 @@
   font-weight: 700;
 }
 
+// Accordéon : la hauteur s'anime de 0 à la taille réelle du formulaire
+.pf-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden; // replié : champs inaccessibles au clavier
+  transition: grid-template-rows 0.35s ease-in-out, visibility 0s 0.35s;
+
+  &.pf-panel--open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows 0.35s ease-in-out;
+  }
+}
+
 .pf-form {
-  margin-top: var(--d-space-3);
-  padding-top: var(--d-space-2);
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-panel,
+  .pf-panel.pf-panel--open { transition: none; }
 }
 
 .pf-save,

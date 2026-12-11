@@ -30,9 +30,10 @@ ion-header {
   margin: var(--d-space-4);
   padding: var(--d-space-5) var(--d-space-5) var(--d-space-4);
   border-radius: var(--d-radius-2xl);
-  background: var(--d-brand-dark);
+  // Même vert que le bloc « Mes récompenses » de la page Paramètres
+  background: linear-gradient(120deg, #3cc06c 0%, var(--d-dyspo-dark) 55%, var(--d-dyspo) 100%);
   color: var(--d-text-inverse);
-  box-shadow: var(--d-shadow-md);
+  box-shadow: 0 10px 22px -10px rgba(46, 170, 92, 0.85);
 
   // Le style général des paragraphes les mettait en gris : textes en blanc sur le bloc
   p {
@@ -79,14 +80,14 @@ ion-header {
   height: 10px;
   margin-top: var(--d-space-4);
   border-radius: var(--d-radius-pill);
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.35);
   overflow: hidden;
 }
 
 .rw-progress-bar {
   height: 100%;
   border-radius: var(--d-radius-pill);
-  background: var(--d-dyspo);
+  background: #fff;
   transition: width 600ms var(--d-ease);
 }
 
@@ -113,7 +114,7 @@ ion-header {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid var(--d-brand-dark);
+  border: 2px solid #fff;
   background: var(--d-brand-light) center / cover no-repeat;
   color: var(--d-brand-dark);
   display: flex;
@@ -134,7 +135,10 @@ ion-header {
 .rw-pending {
   font-size: 0.8rem;
   font-weight: 700;
-  opacity: 0.9;
+  padding: 3px 10px;
+  border-radius: var(--d-radius-pill);
+  background: #fff;
+  color: #1f7a45;
 }
 
 // ── Cartes ───────────────────────────────────────────────────────────────────

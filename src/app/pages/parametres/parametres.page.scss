@@ -162,34 +162,50 @@ app-alphabet-scroll {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
   width: calc(100% - 2 * var(--d-space-4));
   margin: var(--d-space-4) var(--d-space-4) 0;
-  padding: var(--d-space-4) 14px var(--d-space-4) var(--d-space-4);
+  padding: var(--d-space-4);
   overflow: hidden;
   border: 0;
   border-radius: var(--d-radius-xl);
   background: linear-gradient(120deg, #3cc06c 0%, var(--d-dyspo-dark) 55%, var(--d-dyspo) 100%);
-  box-shadow: 0 10px 22px -10px rgba(46, 170, 92, 0.85);
   color: var(--d-text-inverse);
   font: inherit;
   text-align: center;
   transition: transform var(--d-duration-fast) var(--d-ease);
 
   &:active { transform: scale(0.98); }
+}
 
-  // Bulles en transparence
-  &::before,
-  &::after {
-    content: '';
+// Ronds en transparence, en dérive lente et permanente. Les allers-retours horizontaux
+// et verticaux ont des durées différentes : la trajectoire ne se répète pas.
+.rw-bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  i {
     position: absolute;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    pointer-events: none;
+    background: #fff;
+    animation:
+      rw-drift-x var(--tx) ease-in-out infinite alternate,
+      rw-drift-y var(--ty) ease-in-out infinite alternate;
+    animation-delay: var(--delay), var(--delay);
   }
-  &::before { width: 150px; height: 150px; right: -50px; top: -70px; }
-  &::after  { width: 80px; height: 80px; left: 38%; bottom: -46px; background: rgba(255, 255, 255, 0.08); }
+
+  i:nth-child(1) { width: 150px; height: 150px; left: 62%; top: -70px; opacity: 0.1;  --dx: -130px; --dy: 60px;  --tx: 17s; --ty: 11s; --delay: -4s; }
+  i:nth-child(2) { width: 80px;  height: 80px;  left: 30%; top: 70px;  opacity: 0.12; --dx: 110px;  --dy: -80px; --tx: 13s; --ty: 9s;  --delay: -7s; }
+  i:nth-child(3) { width: 110px; height: 110px; left: -35px; top: 30px; opacity: 0.08; --dx: 120px; --dy: -70px; --tx: 19s; --ty: 13s; --delay: -11s; }
+  i:nth-child(4) { width: 46px;  height: 46px;  left: 45%; top: 5px;   opacity: 0.15; --dx: -120px; --dy: 50px;  --tx: 15s; --ty: 8s;  --delay: -2s; }
+  i:nth-child(5) { width: 60px;  height: 60px;  left: 80%; top: 55px;  opacity: 0.13; --dx: -150px; --dy: -50px; --tx: 16s; --ty: 10s; --delay: -9s; }
+  i:nth-child(6) { width: 28px;  height: 28px;  left: 12%; top: 10px;  opacity: 0.18; --dx: 170px;  --dy: 60px;  --tx: 18s; --ty: 7s;  --delay: -14s; }
 }
+
+@keyframes rw-drift-x { to { translate: var(--dx) 0; } }
+@keyframes rw-drift-y { to { transform: translateY(var(--dy)); } }
 
 .rw-entry-cup {
   position: relative;
@@ -197,6 +213,40 @@ app-alphabet-scroll {
   flex: none;
   width: 74px;
   height: 74px;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(18.5% 0 0 0); // la coupe, sans les traits du dessus
+  }
+
+  // Scintillement des 3 traits : durées sans multiple commun, donc jamais synchronisés
+  .rw-ray { animation: rw-ray-a 2.9s ease-in-out infinite; }
+  .rw-ray--1 { clip-path: inset(0 54.7% 81.5% 0); }
+  .rw-ray--2 { clip-path: inset(0 45.5% 81.5% 45.3%); animation: rw-ray-b 3.7s ease-in-out -1.3s infinite; }
+  .rw-ray--3 { clip-path: inset(0 0 81.5% 54.5%); animation-duration: 4.3s; animation-delay: -2.1s; }
+}
+
+@keyframes rw-ray-a {
+  0%, 22%, 48%, 78%, 100% { opacity: 1; }
+  12% { opacity: 0.15; }
+  56% { opacity: 0.4; }
+  64% { opacity: 0.9; }
+  70% { opacity: 0.1; }
+}
+
+@keyframes rw-ray-b {
+  0%, 30%, 44%, 74%, 100% { opacity: 1; }
+  37% { opacity: 0.3; }
+  58% { opacity: 0.1; }
+  88% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-bubbles i,
+  .rw-entry-cup .rw-ray { animation: none; }
 }
 
 .rw-entry-text {
@@ -204,6 +254,7 @@ app-alphabet-scroll {
   z-index: 1;
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   gap: 2px;
@@ -243,6 +294,7 @@ app-alphabet-scroll {
   place-items: center;
   width: 46px;
   height: 46px;
+  margin-left: 28px; // 46 + 28 = largeur de la coupe : texte centré dans le bloc
   border-radius: 50%;
   background: #fff;
   box-shadow: var(--d-shadow-md);

@@ -1,12 +1,10 @@
-<div class="viewer-card">
-
-  <!-- Croix fermeture — haut droite -->
-  <button class="viewer-close" (click)="close()">
-    <ion-icon name="close-outline"></ion-icon>
-  </button>
-
-  <!-- Image -->
-  <img [src]="image" class="viewer-img"
-       (error)="$any($event.target).style.display='none'" />
-
+<div #stage class="viewer-stage">
+  <div class="lightbox-card viewer-card">
+    <img #photo [src]="image" class="viewer-img" alt="" draggable="false"
+         (error)="$any($event.target).style.display='none'" />
+  </div>
 </div>
+
+<button class="viewer-close" type="button" aria-label="Fermer" (click)="close()">
+  <ion-icon name="close-outline"></ion-icon>
+</button>

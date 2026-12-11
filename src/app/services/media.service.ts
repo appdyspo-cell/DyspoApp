@@ -181,32 +181,20 @@ export class MediaService {
     }
   }
 
-  async saveToGallery(url: string) {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve((reader.result as string).split(',')[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
+  /**
+   * Télécharge une image dans le cache et renvoie son adresse locale.
+   * Téléchargement natif : un fetch() serait bloqué par le CORS de Firebase Storage.
+   */
+  async downloadToCache(url: string): Promise<string> {
+    const path = `dyspo_${Date.now()}.jpg`;
+    await Filesystem.downloadFile({ url, path, directory: Directory.Cache });
+    const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+    return uri;
+  }
 
-    const filename = `dyspo_${Date.now()}.jpg`;
-    await Filesystem.writeFile({
-      path: filename,
-      data: base64,
-      directory: Directory.Cache,
-    });
-
-    const { uri } = await Filesystem.getUri({
-      path: filename,
-      directory: Directory.Cache,
-    });
-
-    await Share.share({
-      title: 'Enregistrer la photo',
-      files: [uri],
-    });
+  /** Ouvre le menu de partage du téléphone, qui permet d'enregistrer l'image */
+  async shareFile(uri: string) {
+    await Share.share({ title: 'Enregistrer la photo', files: [uri] });
   }
 
 }

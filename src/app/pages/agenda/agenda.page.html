@@ -44,7 +44,7 @@
   <!-- Mode remplissage : consigne -->
   <div class="edit-banner" *ngIf="isEditMode">
     <ion-icon name="color-palette-outline"></ion-icon>
-    <span>Choisissez une couleur en bas, puis touchez ou glissez sur les jours</span>
+    <span>Choisissez une couleur en bas, puis touchez ou glissez sur les jours que vous voulez changer...</span>
   </div>
   <div class="friend-mode-banner" *ngIf="isFriendMode">
     <ion-icon name="eye-outline"></ion-icon>
@@ -225,7 +225,7 @@
             *ngIf="agendaEvent.is_multi"
             fill="clear"
             (click)="goToChat(agendaEvent, $event)"
-            class="btn-list-chat"
+            color="medium"
           >
             <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
           </ion-button>

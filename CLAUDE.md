@@ -106,7 +106,7 @@ The `dyspo://` custom URL scheme lets external links open the app at a specific 
 - **Android**: intent filter in `android/prod/app/src/main/AndroidManifest.xml` and `android/stg/...`
 - **iOS**: `CFBundleURLTypes` entry in `ios/prod/App/App/Info.plist` and `ios/stg/...`
 
-The link written into the phone calendar note is `https://dyspo-2bb43.web.app/event/<uid>` (`public/event/index.html` on Firebase Hosting), which redirects to `dyspo://event/<uid>`.
+The link written into the phone calendar note is `https://hello.dyspo.app/event/<uid>` (`public/event/index.html` on Firebase Hosting), which redirects to `dyspo://event/<uid>`.
 
 Runtime flow: `app.component.ts` listens to `appUrlOpen` and also reads `App.getLaunchUrl()` (cold start), stores the UID in `AgendaService.pendingDeepLinkEventUid`, and calls `openPendingDeepLink()` right away if a user is logged in, otherwise after service init on login. `openPendingDeepLink()` uses `AgendaService.getEventByUid()` (loaded events/invitations first, then a direct Firestore read, so it works before the snapshots arrive) and opens `AgendaEventInfoComponent` as a modal over whatever page is shown.
 

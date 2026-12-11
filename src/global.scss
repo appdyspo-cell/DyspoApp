@@ -98,7 +98,6 @@ ion-checkbox,
 ion-badge,
 ion-avatar img,
 .day-bubble,
-.wa-star,
 .filter-chip-active {
   transition: var(--d-transition-base);
 }
@@ -755,6 +754,54 @@ button.dyspo-sheet-dyspo           { color: var(--d-dyspo) !important; }
 button.dyspo-sheet-dyspo-with-kids { color: var(--d-dyspo-kids) !important; }
 button.dyspo-sheet-no-dyspo        { color: var(--d-no-dyspo) !important; }
 
+// Raccourcis du remplissage (« Plus ») : lignes centrées, bouton « Fermer » plein
+ion-action-sheet.dyspo-sheet-shortcuts {
+  .action-sheet-button {
+    padding: 0 var(--d-space-2) !important;
+    font-size: 15px !important;
+    text-align: center !important;
+  }
+
+  .action-sheet-button-inner {
+    justify-content: center !important;
+    white-space: normal;
+  }
+
+  .action-sheet-icon {
+    margin: 0 10px 0 0 !important;
+    font-size: 22px !important;
+  }
+
+  .action-sheet-cancel {
+    display: block;
+    width: fit-content !important; // largeur du texte
+    height: 38px !important;
+    min-height: 38px !important;
+    margin: var(--d-space-2) auto !important;
+    padding: 0 28px !important;
+    border-radius: var(--d-radius-md) !important;
+    background: var(--d-brand-dark) !important;
+    overflow: hidden;
+
+    &::after { display: none !important; }
+    .action-sheet-button-inner { color: #fff !important; }
+  }
+
+  // iPhone : un seul cadre blanc, « Fermer » compris
+  &.ios {
+    .action-sheet-group {
+      margin-bottom: 0 !important;
+      border-radius: 14px 14px 0 0 !important;
+      background: var(--d-surface-1) !important;
+    }
+
+    .action-sheet-group-cancel {
+      margin: 0 0 10px !important;
+      border-radius: 0 0 14px 14px !important;
+    }
+  }
+}
+
 // ── 23. Pop-over events header ────────────────────────────────────────────────
 
 .popover-events-header {
@@ -806,6 +853,16 @@ ion-modal.status-picker-modal {
   }
 }
 
+// Lightbox plein écran (aide « ? », photos) : voir components/lightbox-modal.ts
+ion-modal.lightbox-modal {
+  --width: 100%;
+  --height: 100%;
+  --max-width: none;
+  --border-radius: 0;
+  --background: transparent;
+  --box-shadow: none;
+}
+
 // ── 25. Modal statut — centré, carte arrondie ─────────────────────────────────
 
 ion-modal.status-center-modal {
@@ -836,27 +893,6 @@ ion-app[dir="rtl"] {
   }
   ion-header ion-toolbar ion-buttons ion-back-button {
     transform: rotate(180deg);
-  }
-}
-
-// ── 25. Dyspo image viewer modal ──────────────────────────────────────────────
-
-.dyspo-viewer-modal {
-  --width: 94%;
-  --max-width: 420px;
-  --height: 72vw;        // carré approx. — s'adapte à la largeur du modal
-  --max-height: 70vh;
-  --border-radius: 20px;
-  --background: #111;
-  --backdrop-opacity: 0.72;
-  --box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-  align-items: center;
-  justify-content: center;
-
-  &::part(content) {
-    border-radius: 20px;
-    background: #111;
-    animation: d-bounce-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 }
 

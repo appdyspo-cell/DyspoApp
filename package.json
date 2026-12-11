@@ -19,7 +19,7 @@
     "build:configure": "node configure.js",
     "bump": "node scripts/bump-version.js",
     "check-sync": "node scripts/check-sync.js",
-    "postinstall": "node scripts/fix-proguard.js",
+    "postinstall": "node scripts/fix-proguard.js && node scripts/fix-share-icon.js",
     "deploy-phone": "node scripts/deploy-phone.js"
   },
   "private": true,

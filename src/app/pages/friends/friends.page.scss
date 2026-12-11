@@ -307,42 +307,24 @@ ion-button.btn-invite {
   -webkit-tap-highlight-color: transparent;
   position: relative;
   overflow: hidden;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  padding: 0;
+  transition: transform 0.12s ease;
 
   &:active { transform: scale(0.88); }
 
+  // Même dessin et mêmes proportions que le logo
   .ghost-icon {
-    width: 21px;
-    height: 24px;
-    position: relative;
-    z-index: 1;
-  }
-
-  // Glossy shine highlight
-  &::before {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 12%;
-    width: 76%;
-    height: 40%;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.35);
-    pointer-events: none;
-    z-index: 2;
+    width: 100%;
+    height: 100%;
   }
 }
 
 .inv-bubble-accept {
-  background: radial-gradient(ellipse at 50% 30%, #7de07a, #3ab038);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85),
-              0 0 14px 4px rgba(58, 180, 56, 0.45);
+  background: var(--d-dyspo);
 }
 
 .inv-bubble-refuse {
-  background: radial-gradient(ellipse at 50% 30%, #f07070, #d03030);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85),
-              0 0 14px 4px rgba(208, 48, 48, 0.45);
+  background: var(--d-no-dyspo);
 }
 
 // Désactiver l'effet tap sur l'item entier (avatar et boutons gèrent les actions)

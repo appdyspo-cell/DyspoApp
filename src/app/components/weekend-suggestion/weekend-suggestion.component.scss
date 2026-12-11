@@ -42,8 +42,10 @@
   background: var(--d-surface-1);
   color: var(--d-text-primary);
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 
   &--on {
+    animation: ws-bounce 0.55s ease-in-out;
     background: var(--ws-accent);
     border-color: var(--ws-accent);
     color: #fff;
@@ -176,10 +178,15 @@
   font-size: 14px;
   font-weight: 600;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 
   ion-icon { font-size: 22px; }
 
   &--on {
+    animation: ws-bounce 0.55s ease-in-out;
+
+    ion-icon { animation: ws-bounce-icon 0.65s ease-in-out; }
+
     border-color: var(--ws-accent);
     background: var(--ws-accent-light);
     color: var(--ws-accent);
@@ -212,4 +219,29 @@
   text-align: center;
   font-size: 12px;
   color: var(--d-text-tertiary);
+}
+
+// ── Rebond à la sélection (jour, idée) ─────────────────────────────────────
+@keyframes ws-bounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.06); }
+  60% { transform: scale(0.98); }
+  80% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ws-bounce-icon {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-6px) scale(1.25); }
+  60% { transform: translateY(1px) scale(0.94); }
+  80% { transform: translateY(-1px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-day--on,
+  .ws-idea--on,
+  .ws-idea--on ion-icon {
+    animation: none;
+  }
 }

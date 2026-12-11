@@ -12,6 +12,7 @@
 
 <!-- Carte profil : photo, nom, email, statut du jour -->
 <div class="set-card pf-card">
+<div class="pf-head">
   <div class="pf-avatar" tappable (click)="changeAvatar()" [ngClass]="'pf-ring-' + (todayStatus || 'UNDEFINED')">
     <img [src]="user.avatarPath || defaultAvatar" alt="" />
     <span class="pf-cam"><ion-icon name="camera"></ion-icon></span>
@@ -19,17 +20,19 @@
   <div class="pf-who">
     <div class="pf-name">{{ user.firstname }} {{ user.lastname }}</div>
     <div class="pf-mail">{{ user.email }}</div>
-    <span class="pf-status" *ngIf="todayStatusLabel" [ngClass]="'pf-status-' + todayStatus">
-      <i></i>{{ todayStatusLabel }}
-    </span>
   </div>
-  <button class="pf-edit" type="button" (click)="editing = !editing">
+  <button class="pf-edit" type="button" [attr.aria-expanded]="editing" (click)="editing = !editing">
     {{ editing ? 'Fermer' : 'Modifier' }}
   </button>
+  <!-- Sur sa propre rangée, qui passe sous le bouton : toujours une seule ligne -->
+  <span class="pf-status" *ngIf="todayStatusLabel" [ngClass]="'pf-status-' + todayStatus">
+    <i></i>{{ todayStatusLabel }}
+  </span>
 </div>
 
-<!-- Modification des informations (ouverte avec « Modifier ») -->
-<div class="set-card pf-form" *ngIf="editing">
+<!-- Modification des informations : accordéon ouvert avec « Modifier » -->
+<div class="pf-panel" [class.pf-panel--open]="editing">
+<div class="pf-form">
   <ion-list lines="none" class="ion-no-padding">
     <ion-item lines="none">
       <ion-input
@@ -111,6 +114,8 @@
     <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
     Enregistrer
   </ion-button>
+</div>
+</div>
 </div>
 
 <!-- Contenu fourni par la page Paramètres (bloc Mes récompenses) -->

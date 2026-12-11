@@ -5,7 +5,7 @@ import { ModalController, NavController } from '@ionic/angular';
 import { format, isAfter, isBefore, parseISO, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Subscription } from 'rxjs';
-import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 import {
   AgendaEvent,
   AgendaEventType,
@@ -17,8 +17,7 @@ import { AgendaService } from 'src/app/services/agenda.service';
 import { FriendsService } from 'src/app/services/friends.service';
 import { UserService } from 'src/app/services/user.service';
 
-type ChatFilter = 'all' | 'unread' | 'recent' | 'favorites';
-const FAVORITES_PREF_KEY = 'chat_favorites';
+type ChatFilter = 'all' | 'unread' | 'recent';
 
 @Component({
     selector: 'app-group-list',
@@ -40,7 +39,6 @@ export class GroupListPage implements OnInit, OnDestroy {
 
   activeFilter: ChatFilter = 'all';
   archiveFilter: ChatFilter = 'all';
-  favoriteUids = new Set<string>();
   typeFilter: AgendaEventType | 'all' = 'all';
 
   defaultAvatar = 'assets/logo.svg';
@@ -93,14 +91,12 @@ export class GroupListPage implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    await this.loadFavorites();
-
     if (this.userSvc.userInfo?.firstConnexion) {
       const { value } = await Preferences.get({ key: ShowHelper.CHATS });
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
-          component: HelperComponent,
+          ...HELPER_MODAL,
           componentProps: { showHelper: ShowHelper.CHATS },
         });
         modal.present();
@@ -109,36 +105,9 @@ export class GroupListPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── Favorites ──────────────────────────────────────────────────────────────
-
-  private async loadFavorites() {
-    const { value } = await Preferences.get({ key: FAVORITES_PREF_KEY });
-    if (value) {
-      this.favoriteUids = new Set(JSON.parse(value) as string[]);
-    }
-  }
-
-  async toggleFavorite(uid: string, event: Event) {
-    event.stopPropagation();
-    if (this.favoriteUids.has(uid)) {
-      this.favoriteUids.delete(uid);
-    } else {
-      this.favoriteUids.add(uid);
-    }
-    this.favoriteUids = new Set(this.favoriteUids);
-    await Preferences.set({
-      key: FAVORITES_PREF_KEY,
-      value: JSON.stringify([...this.favoriteUids]),
-    });
-  }
-
   eventTypeOf(ev: AgendaEvent): string {
     const isShared = ev.is_multi || (ev.members_uid?.length ?? 0) > 1;
     return ev.type ?? (isShared ? AgendaEventType.NOKIDS : AgendaEventType.SOLO);
-  }
-
-  isFavorite(uid: string): boolean {
-    return this.favoriteUids.has(uid);
   }
 
   // ── Filters ────────────────────────────────────────────────────────────────
@@ -195,16 +164,10 @@ export class GroupListPage implements OnInit, OnDestroy {
           return t >= cutoff;
         });
         break;
-      case 'favorites':
-        result = byType.filter((ev) => this.favoriteUids.has(ev.uid!));
-        break;
       default:
         result = [...byType];
     }
-    // Always pin favorites at the top within the filtered result
-    const pinned = result.filter((ev) => this.favoriteUids.has(ev.uid!));
-    const rest = result.filter((ev) => !this.favoriteUids.has(ev.uid!));
-    return [...pinned, ...rest];
+    return result;
   }
 
   // ── Navigation & display ───────────────────────────────────────────────────

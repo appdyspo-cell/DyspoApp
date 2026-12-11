@@ -129,6 +129,45 @@
   background-attachment: fixed;
 }
 
+.wa-watermark {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+
+  svg {
+    width: min(72%, 340px);
+    opacity: 0.045;
+  }
+
+  // Yeux ouverts, avec un clignement de temps en temps (deux par cycle, irréguliers)
+  .wa-eye-open {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wa-eye-open 13s linear infinite;
+  }
+  .wa-eye-closed { animation: wa-eye-closed 13s linear infinite; }
+
+  // Animations réduites : yeux ouverts, sans clignement
+  @media (prefers-reduced-motion: reduce) {
+    .wa-eye-open { animation: none; }
+    .wa-eye-closed { animation: none; opacity: 0; }
+  }
+}
+
+// Fermeture 40 ms, yeux fermés 180 ms, réouverture 65 ms
+@keyframes wa-eye-open {
+  0%, 30%, 32.2%, 81%, 83.2%, 100% { transform: scaleY(1); opacity: 1; }
+  30.3%, 31.7%, 81.3%, 82.7% { transform: scaleY(0.2); opacity: 1; }
+  30.31%, 31.69%, 81.31%, 82.69% { transform: scaleY(0.2); opacity: 0; }
+}
+
+@keyframes wa-eye-closed {
+  0%, 30.3%, 31.7%, 81.3%, 82.7%, 100% { opacity: 0; }
+  30.31%, 31.69%, 81.31%, 82.69% { opacity: 1; }
+}
+
 .wa-chat-container {
   padding: var(--d-space-3) var(--d-space-4);
   display: flex;
