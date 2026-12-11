@@ -56,7 +56,7 @@ export const MONTH_VALUE_ACCESSOR: any = {
     >
       <ng-template [ngIf]="!_isRange" [ngIfElse]="rangeBox">
         <div class="days-box">
-          <ng-template ngFor let-day [ngForOf]="month.days || []">
+          <ng-template ngFor let-day [ngForOf]="month?.days || []">
             <div
               class="days p-day"
               style="position: relative;"
@@ -119,7 +119,7 @@ export const MONTH_VALUE_ACCESSOR: any = {
 
       <ng-template #rangeBox>
         <div class="days-box">
-          <ng-template ngFor let-day [ngForOf]="month.days || []">
+          <ng-template ngFor let-day [ngForOf]="month?.days || []">
             <div
               class="days"
               [class.startSelection]="isStartSelection(day)"

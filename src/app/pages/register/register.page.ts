@@ -82,6 +82,8 @@ export class RegisterPage implements OnInit {
     private referralSvc: ReferralService
   ) {
     this.userInfo = this.userSvc.getEmptyUser();
+    // La zone doit être choisie par l'utilisateur, pas présélectionnée
+    this.userInfo.geo_zone = '';
     this.getAcademies();
   }
 
@@ -133,6 +135,7 @@ export class RegisterPage implements OnInit {
 
   selectZone(zone: string) {
     this.userInfo.geo_zone = zone;
+    this.errors['geo_zone'] = false;
     this.zonePickerOpen = false;
     this.getAcademies();
   }
@@ -229,7 +232,8 @@ export class RegisterPage implements OnInit {
       this.errors['phoneNumber'] = !this.utils.validatePhone(
         this.userInfo.phoneNumber
       );
-      if (this.errors['phoneNumber']) {
+      this.errors['geo_zone'] = !this.userInfo.geo_zone;
+      if (this.errors['phoneNumber'] || this.errors['geo_zone']) {
         return;
       }
     }

@@ -477,14 +477,22 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Je suis l'organisateur : « Supprimer » ; sinon je ne fais que « Quitter » l'événement */
+  get isMyEvent(): boolean {
+    return this.agendaEvent?.admin_uid === this.userSvc.userInfo?.uid;
+  }
+
   async quitEvent() {
     const series = this.agendaSvc.getEventSeries(this.agendaEvent);
     if (series.length > 1) {
       return this.promptDeleteSeries(series);
     }
+    const mine = this.isMyEvent;
     const alert = await this.alertCtrl.create({
-      header: 'Supprimer l\'événement',
-      message: 'Voulez-vous vraiment supprimer cet événement de votre agenda ?',
+      header: mine ? 'Supprimer l\'événement' : 'Quitter l\'événement',
+      message: mine
+        ? 'Voulez-vous vraiment supprimer cet événement de votre agenda ?'
+        : 'Voulez-vous vraiment quitter cet événement ? Il sera retiré de votre agenda.',
       cssClass: 'dyspo-alert-confirm',
       buttons: [
         {
@@ -492,7 +500,7 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
           role: 'cancel',
         },
         {
-          text: 'Supprimer',
+          text: mine ? 'Supprimer' : 'Quitter',
           role: 'destructive',
           handler: () => {
             this.isPopoverOpen = false;

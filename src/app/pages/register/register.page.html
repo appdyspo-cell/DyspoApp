@@ -191,6 +191,7 @@
           </div>
         </div>
       </div>
+      <ion-note *ngIf="errors['geo_zone']" class="note-error">Veuillez choisir votre zone</ion-note>
 
       <div class="geo-academies" *ngIf="academies">
         <ion-icon name="location-outline"></ion-icon>
@@ -330,11 +331,11 @@
           </ion-button>
         </div>
       </ion-item>
-      <ion-note *ngIf="errors['privacy']" class="note-error"
+      <ion-note *ngIf="errors['privacy'] && !isPrivacyChecked" class="note-error"
         >Veuillez accepter la politique de confidentialité</ion-note
       >
       <br />
-      <ion-note *ngIf="errors['cgu']" class="note-error"
+      <ion-note *ngIf="errors['cgu'] && !isTermsChecked" class="note-error"
         >Veuillez accepter les conditions générales d'utilisation</ion-note
       >
       </ng-container>

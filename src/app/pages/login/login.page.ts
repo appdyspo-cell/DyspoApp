@@ -81,8 +81,7 @@ export class LoginPage implements OnInit {
           this.utils.showAlertSuccess(
             'Vérifiez vos emails',
             `Si un compte avec mot de passe existe pour ${email}, un email de réinitialisation vient d'être envoyé. ` +
-              `Pensez à vérifier vos spams. ` +
-              `Si vous vous connectez avec Google ou Apple, il n'y a pas de mot de passe : utilisez le bouton correspondant.`
+              `Pensez à vérifier vos spams.`
           );
         })
         .catch((err: any) => {

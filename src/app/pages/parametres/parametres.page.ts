@@ -168,14 +168,14 @@ export class ParametresPage implements OnInit {
     if (this.userSvc.userInfo?.firstConnexion) {
       // Profil et paramètres sont sur la même page : les deux aides s'affichent l'une après l'autre
       for (const showHelper of [ShowHelper.PROFILE, ShowHelper.SETTINGS]) {
-        const { value } = await Preferences.get({ key: showHelper });
+        const { value } = await Preferences.get({ key: this.userSvc.helperKey(showHelper) });
         if (value) continue;
         const modal = await this.modalCtrl.create({
           ...HELPER_MODAL,
           componentProps: { showHelper },
         });
         await modal.present();
-        await Preferences.set({ key: showHelper, value: 'SHOWN' });
+        await Preferences.set({ key: this.userSvc.helperKey(showHelper), value: 'SHOWN' });
         await modal.onDidDismiss();
       }
     }
@@ -343,14 +343,28 @@ export class ParametresPage implements OnInit {
         },
         {
           text: 'OUI',
+          // Pas d'await : la fenêtre se ferme tout de suite, la roue d'attente prend le relais
           handler: () => {
-            this.authSvc.removeAccount();
+            this.confirmDeleteAccount();
           },
         },
       ],
     });
 
     await alert.present();
+  }
+
+  private async confirmDeleteAccount() {
+    this.utils.showLoader();
+    const ok = await this.authSvc.removeAccount();
+    this.utils.hideLoader();
+    if (ok) {
+      this.utils.showToastSuccess('Ton compte a été supprimé');
+    } else {
+      this.utils.showToastError(
+        "La suppression n'a pas abouti. Vérifie ta connexion et réessaie."
+      );
+    }
   }
 
   async openMail() {
