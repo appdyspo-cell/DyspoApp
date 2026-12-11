@@ -84,7 +84,13 @@ export class UserService {
                 firebaseUserDocData.status === UserStatus.BANNED
               ) {
                 this.authSvc.logout();
-                reject({ msg: 'Utilisateur banni', error: true });
+                reject({
+                  msg:
+                    firebaseUserDocData.status === UserStatus.DELETED
+                      ? 'Ce compte a été supprimé.'
+                      : 'Ce compte a été suspendu.',
+                  error: true,
+                });
               } else {
                 firebaseUserDocData['uid'] = uid;
                 this.userInfo = { ...firebaseUserDocData };
@@ -130,6 +136,11 @@ export class UserService {
    * l'application passe en arrière-plan pour la première fois après sa création
    * de compte. Sert de garde globale pour les popups tutoriel (ShowHelper).
    */
+  /** Clé de mémorisation d'une aide (ShowHelper), propre au compte connecté */
+  helperKey(helper: string): string {
+    return `${helper}_${this.userInfo?.uid || ''}`;
+  }
+
   async endFirstConnexion(): Promise<void> {
     if (!this.userInfo?.uid || this.userInfo.firstConnexion === false) return;
     this.userInfo.firstConnexion = false;

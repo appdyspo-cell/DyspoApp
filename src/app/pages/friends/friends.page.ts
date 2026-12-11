@@ -121,6 +121,8 @@ export class FriendsPage implements OnInit {
   friendsAlpha: { letter: string; contacts: Friend[] }[] = [];
   friendGroups: FriendGroup[] = [];
   friendsSuggested: Friend[] = [];
+  /** Demandes d'ami que j'ai envoyées, en attente de réponse */
+  friendsSent: Friend[] = [];
 
   inputSearch = '';
   autocompleteItems: AppUser[] = [];
@@ -189,6 +191,10 @@ export class FriendsPage implements OnInit {
           (a.userData?.firstname ?? '').localeCompare(b.userData?.firstname ?? '', 'fr', { sensitivity: 'base' })
         );
 
+      this.friendsSent = friends
+        .filter((elt) => elt.friend_status === FriendStatus.INVITED)
+        .sort((a, b) => (b.requestDate || 0) - (a.requestDate || 0));
+
       // Calcul asynchrone des amis communs pour chaque invitation reçue
       this.friendsSuggested.forEach(async (suggested) => {
         if (suggested.friend_uid) {
@@ -213,7 +219,7 @@ export class FriendsPage implements OnInit {
     //   this.friendService.initContacts();
     // }
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.FRIENDS });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.FRIENDS) });
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
@@ -225,7 +231,7 @@ export class FriendsPage implements OnInit {
         modal.present();
 
         await Preferences.set({
-          key: ShowHelper.FRIENDS,
+          key: this.userSvc.helperKey(ShowHelper.FRIENDS),
           value: 'SHOWN',
         });
       }
@@ -309,6 +315,16 @@ export class FriendsPage implements OnInit {
       .then((res) => {
         res.present();
       });
+  }
+
+  /** Annule une demande d'ami envoyée (supprime les deux fiches d'invitation) */
+  async cancelFriendRequest(friend: Friend) {
+    try {
+      await this.friendService.deleteFriend(friend, null);
+      this.utils.showToast('Demande annulée');
+    } catch {
+      this.utils.showToastError("Impossible d'annuler la demande, réessayez");
+    }
   }
 
   declineFriendInvit(friend: Friend, i: number) {
@@ -506,7 +522,7 @@ export class FriendsPage implements OnInit {
   inviteFriend(user: AppUser) {
     this.autocompleteItems = [];
     this.inputSearch = '';
-    this.friendService.invite(user);
+    this.friendService.invite(user, true);
   }
 
   _groupContactsByAlphabet(contacts: Friend[]) {

@@ -117,7 +117,6 @@
 
         <!-- ── Participants strip ──────────────────────────────────────── -->
         <div class="ev-participants-section" *ngIf="isMulti">
-          <div class="ev-participants-label">Participants</div>
 
           <!-- Squelette chargement -->
           <div class="ev-participants-scroll" *ngIf="!members_loaded">
@@ -198,7 +197,7 @@
             <ion-text>Partager l'événement</ion-text>
           </ion-item>
           <ion-item tappable (click)="quitEvent()" lines="none">
-            <ion-text>Supprimer l'événement</ion-text>
+            <ion-text>{{ isMyEvent ? "Supprimer l'événement" : "Quitter l'événement" }}</ion-text>
           </ion-item>
         </ion-list>
       </ng-template>

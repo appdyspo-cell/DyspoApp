@@ -197,14 +197,14 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     this.deviceInfo = await Device.getInfo();
 
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.GROUP_CHAT });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.GROUP_CHAT) });
       if (!value) {
         const modal = await this.modalCtrl.create({
           component: HelperComponent,
           componentProps: { showHelper: ShowHelper.GROUP_CHAT },
         });
         modal.present();
-        await Preferences.set({ key: ShowHelper.GROUP_CHAT, value: 'SHOWN' });
+        await Preferences.set({ key: this.userSvc.helperKey(ShowHelper.GROUP_CHAT), value: 'SHOWN' });
       }
     }
 

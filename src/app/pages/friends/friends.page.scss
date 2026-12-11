@@ -351,6 +351,19 @@ ion-button.btn-invite {
   --background-hover: transparent;
 }
 
+// Demandes envoyées
+.friend-item ion-label ion-row.sent-status {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--d-text-tertiary);
+}
+
+.sent-cancel {
+  --color: var(--d-text-secondary);
+  font-weight: 600;
+  text-transform: none;
+}
+
 // ── FAB ────────────────────────────────────────────────────────────────────────
 
 ion-fab-button {

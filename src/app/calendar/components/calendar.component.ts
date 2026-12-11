@@ -62,6 +62,8 @@ interface CompatibleIcons {
       </ion-button>
       <div *ngIf="!_showToggleButtons" class="cal-nav-spacer"></div>
 
+      <!-- Le mois n'est pas encore calculé au tout premier affichage -->
+      <ng-container *ngIf="monthOpt?.original">
       <ng-template [ngIf]="_showMonthPicker" [ngIfElse]="title">
         <ion-button
           fill="clear"
@@ -84,6 +86,7 @@ interface CompatibleIcons {
           {{ _monthFormat(monthOpt.original.time) }}
         </div>
       </ng-template>
+      </ng-container>
 
       <ion-button
         *ngIf="_showToggleButtons"

@@ -219,7 +219,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
     }, 3200);
 
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.DASHBOARD });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.DASHBOARD) });
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
@@ -231,7 +231,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
         modal.present();
 
         await Preferences.set({
-          key: ShowHelper.DASHBOARD,
+          key: this.userSvc.helperKey(ShowHelper.DASHBOARD),
           value: 'SHOWN',
         });
       }

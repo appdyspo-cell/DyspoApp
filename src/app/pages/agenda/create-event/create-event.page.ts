@@ -450,14 +450,14 @@ export class CreateEventPage implements OnInit, OnDestroy {
 
   async ngOnInit() {
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.CREATE_EVENT });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.CREATE_EVENT) });
       if (!value) {
         const modal = await this.modalCtrl.create({
           component: HelperComponent,
           componentProps: { showHelper: ShowHelper.CREATE_EVENT },
         });
         modal.present();
-        await Preferences.set({ key: ShowHelper.CREATE_EVENT, value: 'SHOWN' });
+        await Preferences.set({ key: this.userSvc.helperKey(ShowHelper.CREATE_EVENT), value: 'SHOWN' });
       }
     }
   }
@@ -471,6 +471,11 @@ export class CreateEventPage implements OnInit, OnDestroy {
   /** Début proposé : le jour choisi, une heure après maintenant */
   private defaultStart(tsInputDate: number, now: Date): Date {
     const start = setHours(new Date(tsInputDate), getHours(addHours(now, 1)));
+    // Jour futur : si « dans une heure » tombe la nuit (23 h – 8 h), on propose 19 h
+    if (!isSameDay(start, now)) {
+      const h = getHours(start);
+      if (h >= 23 || h < 8) return setHours(start, 19);
+    }
     // Après 23 h, « dans une heure » tombe le lendemain
     return isBefore(start, now) ? addDays(start, 1) : start;
   }
@@ -575,6 +580,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
           }
         }
 
+        if (this.mode === 'edit') this.utils.showToastSuccess('Événement modifié');
         this.navCtrl.pop();
       } else {
         this.utils.showToastError("Veuillez donner un titre à l'événement");

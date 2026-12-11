@@ -1002,7 +1002,7 @@ exports.deleteMyAccount = onCall({ timeoutSeconds: 300, memory: '512MiB' }, asyn
     const update = {
       members_uid: FieldValue.arrayRemove(uid),
       members_invited_uid: FieldValue.arrayRemove(uid),
-      [uid]: FieldValue.delete(),
+      [`user_${uid}`]: FieldValue.delete(), // son compteur de messages non lus
     };
     if (ev.admin_uid === uid) update.admin_uid = others[0];
     writer.update(snap.ref, update);

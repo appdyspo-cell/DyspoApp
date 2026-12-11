@@ -204,7 +204,7 @@
 
   <div *ngIf="selectSegment === 'suggestions'" class="ion-no-margin">
     <div
-      *ngIf="friendsSuggested.length === 0"
+      *ngIf="friendsSuggested.length === 0 && friendsSent.length === 0"
       class="ion-padding ion-text-center"
     >
       <strong>
@@ -284,6 +284,30 @@
         </ion-item>
       </ion-item-sliding>
     </ion-list>
+
+    <!-- Demandes d'ami envoyées, en attente de réponse -->
+    <ng-container *ngIf="friendsSent.length > 0">
+      <div class="set-section">Demandes envoyées</div>
+      <ion-list class="ion-no-padding">
+        <ion-item lines="full" class="friend-item inv-item" *ngFor="let friendSent of friendsSent; trackBy: trackByFriendUid">
+          <div slot="start" class="inv-avatar-wrap">
+            <img
+              [src]="friendSent.userData?.avatarPath || defaultImage"
+              (error)="onAvatarError($event)"
+              loading="lazy"
+              decoding="async"
+              class="crop_img"
+            />
+          </div>
+          <ion-label>
+            <ion-row class="ion-align-items-center">{{friendSent.userData?.firstname}}</ion-row>
+            <ion-row class="ion-align-items-center">{{friendSent.userData?.lastname | uppercase}}</ion-row>
+            <ion-row class="ion-align-items-center sent-status">En attente</ion-row>
+          </ion-label>
+          <ion-button slot="end" fill="clear" size="small" class="sent-cancel" (click)="cancelFriendRequest(friendSent)">Annuler</ion-button>
+        </ion-item>
+      </ion-list>
+    </ng-container>
   </div>
 </ion-content>
 <ion-fab

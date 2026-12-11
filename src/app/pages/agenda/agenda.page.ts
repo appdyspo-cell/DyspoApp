@@ -480,7 +480,7 @@ export class AgendaPage implements AfterViewInit {
 
   async ngAfterViewInit() {
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.AGENDA });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.AGENDA) });
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
@@ -492,7 +492,7 @@ export class AgendaPage implements AfterViewInit {
         modal.present();
 
         await Preferences.set({
-          key: ShowHelper.AGENDA,
+          key: this.userSvc.helperKey(ShowHelper.AGENDA),
           value: 'SHOWN',
         });
       }

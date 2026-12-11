@@ -16,6 +16,7 @@ import {
 import {
   Firestore,
   collection,
+  getCountFromServer,
   deleteDoc,
   doc,
   getDoc,
@@ -503,9 +504,20 @@ export class AgendaService {
         this.agendaEventsSubject.next(this.agendaEvents);
       }
 
-      this.saveOrUpdateEvent(invitation).catch((err) =>
-        console.error('acceptEventInvitation save failed:', err)
-      );
+      // Les messages envoyés avant l'acceptation comptent comme non lus
+      getCountFromServer(
+        collection(this.firestore, `agenda_events/${invitation.uid}/messages_list`)
+      )
+        .then((snap) => {
+          userChatroom.count = snap.data().count;
+          // Le badge Discussions se recalcule à chaque émission de la liste
+          this.agendaEventsSubject.next(this.agendaEvents);
+        })
+        .catch(() => {})
+        .then(() => this.saveOrUpdateEvent(invitation))
+        .catch((err) =>
+          console.error('acceptEventInvitation save failed:', err)
+        );
     } else {
       console.error('Can not find invitation uid in members invited');
     }

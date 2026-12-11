@@ -96,7 +96,7 @@ export class GroupListPage implements OnInit, OnDestroy {
     await this.loadFavorites();
 
     if (this.userSvc.userInfo?.firstConnexion) {
-      const { value } = await Preferences.get({ key: ShowHelper.CHATS });
+      const { value } = await Preferences.get({ key: this.userSvc.helperKey(ShowHelper.CHATS) });
       if (!value) {
         this.showHelper = true;
         const modal = await this.modalCtrl.create({
@@ -104,7 +104,7 @@ export class GroupListPage implements OnInit, OnDestroy {
           componentProps: { showHelper: ShowHelper.CHATS },
         });
         modal.present();
-        await Preferences.set({ key: ShowHelper.CHATS, value: 'SHOWN' });
+        await Preferences.set({ key: this.userSvc.helperKey(ShowHelper.CHATS), value: 'SHOWN' });
       }
     }
   }
