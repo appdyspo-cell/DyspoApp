@@ -53,17 +53,6 @@
       <div style="font-weight: 600; width: auto">
         <span *ngIf="ongoing" class="ongoing-badge">En cours</span>{{ agendaEvent.title }}
       </div>
-      <div
-        [ngClass]="{
-          'label-bg-kids': agendaEvent.type === agendaEventType.KIDS,
-          'label-bg-nokids': agendaEvent.type === agendaEventType.NOKIDS,
-          'label-bg-free': agendaEvent.type === agendaEventType.FREE,
-          'label-bg-solo': agendaEvent.type === agendaEventType.SOLO,
-          'label-type': true
-        }"
-      >
-        {{ eventTypeLabel }}
-      </div>
       <div style="font-size: 0.8em">
         {{ display_date_1 }} - {{ display_date_2 }}
       </div>
@@ -77,6 +66,18 @@
       >
         {{ agendaEvent.place_description }}
       </div>
+      <!-- Type d'événement, sous la date ou l'adresse -->
+      <div
+        [ngClass]="{
+          'label-bg-kids': agendaEvent.type === agendaEventType.KIDS,
+          'label-bg-nokids': agendaEvent.type === agendaEventType.NOKIDS,
+          'label-bg-free': agendaEvent.type === agendaEventType.FREE,
+          'label-bg-solo': agendaEvent.type === agendaEventType.SOLO,
+          'label-type': true
+        }"
+      >
+        {{ eventTypeLabel }}
+      </div>
     </div>
     <div
       *ngIf="!isInvitation && agendaEvent.members_uid.length > 1"
@@ -87,6 +88,7 @@
         *ngIf="agendaEvent.members_uid.length > 1"
         size="small"
         fill="clear"
+        color="medium"
         (click)="goToChat(agendaEvent, $event)"
       >
         <ion-icon

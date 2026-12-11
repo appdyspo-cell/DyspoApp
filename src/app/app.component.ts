@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { Component, inject, NgZone } from '@angular/core';
 import { Auth, User, authState, user } from '@angular/fire/auth';
 import { AlertController, ModalController, NavController, Platform } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
@@ -10,6 +10,7 @@ import { ChatService } from './services/chat.service';
 import { AgendaService } from './services/agenda.service';
 import { NotificationService } from './services/notification.service';
 import { environment } from 'src/environments/environment';
+import { StartupService } from './services/startup.service';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from '@capacitor/app';
 import { UtilsService } from './services/utils.service';
@@ -35,6 +36,7 @@ export class AppComponent {
   authState$: Observable<User | null>;
   authStateSubscription: Subscription;
   isLoading = true;
+  private startup = inject(StartupService);
 
   constructor(
     private auth: Auth,
@@ -466,7 +468,10 @@ export class AppComponent {
   private hideStartupLoader() {
     // SplashScreen.hide() déjà appelé au boot (200ms) — pas besoin ici
     const wait = Math.max(0, AppComponent.STARTUP_MIN_MS - (Date.now() - this.startupShownAt));
-    setTimeout(() => this.ngZone.run(() => (this.isLoading = false)), wait);
+    setTimeout(() => this.ngZone.run(() => {
+      this.isLoading = false;
+      this.startup.markDone();
+    }), wait);
   }
 
   async initAllServices(uid: string) {

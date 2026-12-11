@@ -46,11 +46,12 @@ ion-list-header {
 .type-picker {
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 22px;
   padding: var(--d-space-4) var(--d-space-3);
 }
 
 .type-btn {
+  width: 72px; // même largeur pour les trois : espaces égaux quel que soit le texte
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -78,8 +79,8 @@ ion-list-header {
 }
 
 .type-bubble {
-  width: 60px;
-  height: 60px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -92,13 +93,13 @@ ion-list-header {
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   .icon-ghost {
-    font-size: 26px;
+    font-size: 34px;
     color: #fff;
     line-height: 1;
   }
 
   &--kids   { background: var(--d-dyspo-kids); }
-  &--nokids { background: var(--d-dyspo-dark); }
+  &--nokids { background: var(--d-dyspo); }
   &--free   { background: #f5c842; }
 }
 
@@ -318,8 +319,8 @@ ion-radio.radio-checked::part(mark) {
 
 .thumbnail-badge {
   position: absolute;
-  top: -2px;
-  right: -5px;
+  top: -3px;
+  right: -8px; // à côté du cercle de couleur, sans le toucher
   font-size: 12px;
   width: 9px;
   height: 9px;

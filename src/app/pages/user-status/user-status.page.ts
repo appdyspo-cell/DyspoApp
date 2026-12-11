@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, inject, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import {
   ActionSheetController,
   IonModal,
@@ -36,9 +36,53 @@ import { FriendsService } from 'src/app/services/friends.service';
 import { App } from '@capacitor/app';
 import { PluginListenerHandle } from '@capacitor/core';
 import { NavigationExtras } from '@angular/router';
+import { StartupService } from 'src/app/services/startup.service';
 import { NotificationService } from 'src/app/services/notification.service';
 import { Preferences } from '@capacitor/preferences';
+import { LIGHTBOX_MODAL } from 'src/app/components/lightbox-modal';
+import { zoomTransition } from 'src/app/components/zoom-transition';
 import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
+
+// Morceaux des logos de statut (assets/newimg/<dossier>/<nom>.png)
+/** L'animation du logo à l'ouverture de l'app n'est jouée qu'une fois par lancement */
+let launchAnimationDone = false;
+
+const DYSPO_LETTERS = ['1_d', '2_y', '3_s', '4_p', '5_o', '6_point'];
+const STAMPS = ['7_with', '8_kids'];
+const logoPieces = (folder: string, names: string[]) =>
+  names.map((name) => `assets/newimg/${folder}/${name}.png`);
+
+// ── Menu « créer un event » : effet éventail ──
+type ZoomNavigation = NonNullable<Parameters<NavController['navigateForward']>[1]>;
+
+const FAN_DURATION = 650;
+const FAN_EASE = 'cubic-bezier(0.45, 0, 0.3, 1)';
+// Un seul dépassement, sur une courbe continue : rebond sans à-coups
+const FAN_BOUNCE = 'cubic-bezier(0.3, 1.35, 0.5, 1)';
+/** Le bouton du bord part de derrière celui du centre (10px = espace entre les colonnes) */
+const fanSide = (toCenter: 1 | -1): Keyframe[] => {
+  const folded = `translateX(calc(${toCenter * 100}% + ${toCenter * 10}px)) rotate(${toCenter * 45}deg) scale(0.4)`;
+  return [
+    { offset: 0, transform: folded, opacity: 0 },
+    { offset: 0.1, transform: folded, opacity: 0, easing: FAN_BOUNCE },
+    { offset: 1, transform: 'translateX(0) rotate(0deg) scale(1)', opacity: 1 },
+  ];
+};
+const FAN_KEYFRAMES: Record<string, Keyframe[]> = {
+  '.create-menu-trigger': [
+    { offset: 0, transform: 'scale(1)', opacity: 1, easing: FAN_EASE },
+    { offset: 0.4, transform: 'scale(0.8)', opacity: 0 },
+    { offset: 1, transform: 'scale(0.8)', opacity: 0 },
+  ],
+  '.create-menu-choice--center': [
+    { offset: 0, transform: 'scale(0.8)', opacity: 0 },
+    { offset: 0.15, transform: 'scale(0.8)', opacity: 0, easing: FAN_EASE },
+    { offset: 0.6, transform: 'scale(1)', opacity: 1 },
+    { offset: 1, transform: 'scale(1)', opacity: 1 },
+  ],
+  '.create-menu-choice--left': fanSide(1),
+  '.create-menu-choice--right': fanSide(-1),
+};
 
 @Component({
     selector: 'app-user-status',
@@ -79,6 +123,25 @@ export class UserStatusPage implements OnInit, OnDestroy {
   todayFormatted = format(new Date(), 'iiii dd MMMM yyyy', { locale: fr });
   todayDyspo!: AgendaDyspoItem;
   agendaEventType = AgendaEventType;
+  /** Logo de chaque statut, une image par morceau, dans l'ordre d'écriture */
+  readonly statusLogo: Record<UserDyspoStatus, string[]> = {
+    [UserDyspoStatus.DYSPO]: logoPieces('dyspo_lettres', DYSPO_LETTERS),
+    [UserDyspoStatus.DYSPOWITHKIDS]: logoPieces('dyspo_wk_lettres', [...DYSPO_LETTERS, ...STAMPS]),
+    [UserDyspoStatus.NODYSPO]: logoPieces('pas_dyspo_lettres', ['0_n', '0_o', ...DYSPO_LETTERS]),
+    // Aucun statut choisi : « dyspo? » gris
+    [UserDyspoStatus.UNDEFINED]: logoPieces('sans_statut_lettres', DYSPO_LETTERS),
+  };
+  @ViewChildren('logoPiece') private logoPieceEls!: QueryList<ElementRef<HTMLElement>>;
+  private cdr = inject(ChangeDetectorRef);
+  private startup = inject(StartupService);
+  readonly lightbox = LIGHTBOX_MODAL;
+  @ViewChild('createMenuEl') private createMenuEl!: ElementRef<HTMLElement>;
+  createMenuOpen = false;
+  private createMenuAnimations: Animation[] = [];
+  /** Logo masqué en attendant l'animation d'ouverture */
+  logoHidden = !launchAnimationDone;
+  private resolveStatusKnown!: () => void;
+  private statusKnown = new Promise<void>((resolve) => (this.resolveStatusKnown = resolve));
   showHelper = true;
 
   nb_notifications = 0;
@@ -161,6 +224,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
 
         if (result?.length > 0) {
           this.todayDyspo = result[0];
+          this.resolveStatusKnown();
         } else {
           this.todayDyspo = {
             time: today,
@@ -245,6 +309,58 @@ export class UserStatusPage implements OnInit, OnDestroy {
     this.resumeHandle?.remove();
   }
 
+  /** Déplie ou replie le menu « créer un event » ; le repli joue la même animation à l'envers */
+  setCreateMenu(open: boolean) {
+    if (open === this.createMenuOpen) return;
+    this.createMenuOpen = open;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!this.createMenuAnimations.length) {
+      this.createMenuAnimations = Object.entries(FAN_KEYFRAMES).map(([selector, keyframes]) =>
+        this.createMenuEl.nativeElement
+          .querySelector(selector)!
+          .animate(keyframes, { duration: reduced ? 1 : FAN_DURATION, fill: 'both' })
+      );
+    }
+    for (const animation of this.createMenuAnimations) {
+      animation.playbackRate = open ? 1 : -1;
+      animation.play();
+    }
+  }
+
+  /** Après un choix, le menu se replie une fois le zoom vers la page suivante terminé */
+  closeCreateMenuAfterZoom() {
+    setTimeout(() => this.setCreateMenu(false), 700);
+  }
+
+  /** Le bouton survolé « respire » : il grossit et rétrécit en boucle, puis revient en douceur */
+  breathe(event: PointerEvent, on: boolean) {
+    const image = (event.currentTarget as HTMLElement).querySelector('img')!;
+    const from = getComputedStyle(image).transform;
+    image.getAnimations().forEach((animation) => animation.cancel());
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (on) {
+      image.animate(
+        { transform: ['scale(1)', 'scale(1.08)'] },
+        { duration: 700, easing: 'ease-in-out', iterations: Infinity, direction: 'alternate' }
+      );
+    } else {
+      image.animate({ transform: [from, 'scale(1)'] }, { duration: 250, easing: 'ease-out' });
+    }
+  }
+
+  // pointerdown et pas click : iOS n'envoie pas de click quand on touche une zone non cliquable.
+  // Toucher un choix ne referme pas ici (le clic serait perdu) : c'est fait au clic, dans le HTML.
+  @HostListener('document:pointerdown', ['$event.target'])
+  onPointerDown(target: EventTarget | null) {
+    if (this.createMenuOpen && !(target as Element | null)?.closest?.('.create-menu-choice')) {
+      this.setCreateMenu(false);
+    }
+  }
+
+  ionViewWillLeave() {
+    this.setCreateMenu(false);
+  }
+
   cancel() {
     this.modal.dismiss(null, 'cancel');
   }
@@ -258,9 +374,75 @@ export class UserStatusPage implements OnInit, OnDestroy {
   onWillDismiss(event: Event) {
     const ev = event as CustomEvent<OverlayEventDetail<string>>;
     if (ev.detail.role === 'confirm') {
+      const previous = this.todayDyspo.userDyspo;
       this.todayDyspo.userDyspo = ev.detail.data as UserDyspoStatus;
       this.agendaSvc.updateOrCreateDyspo(this.todayDyspo);
+      if (this.todayDyspo.userDyspo !== previous) this.animateStatusLogo();
     }
+  }
+
+  async ionViewDidEnter() {
+    if (launchAnimationDone) {
+      this.logoHidden = false;
+      return;
+    }
+    launchAnimationDone = true;
+    await this.startup.done;
+    // Sans statut reçu au bout de 2,5 s (pas de réseau, aucun statut ce jour), on affiche le logo par défaut
+    await Promise.race([this.statusKnown, new Promise((resolve) => setTimeout(resolve, 2500))]);
+    this.logoHidden = false;
+    this.animateStatusLogo(450); // le temps que l'écran de démarrage s'efface
+  }
+
+  /**
+   * Les lettres du logo tombent du haut de l'écran dans un ordre aléatoire, le « ! » en dernier.
+   * Avec kids : « with » puis « kid(s) » sont ensuite tamponnés.
+   * `start` : attente en ms (par défaut, le temps que la fenêtre de choix se ferme).
+   */
+  private animateStatusLogo(start = 280) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.cdr.detectChanges(); // affiche le logo du nouveau statut
+    const letters = this.logoPieceEls.map((el) => el.nativeElement);
+    const stamps =
+      this.todayDyspo.userDyspo === UserDyspoStatus.DYSPOWITHKIDS
+        ? letters.splice(-STAMPS.length)
+        : [];
+    const mark = letters.pop();
+    for (let i = letters.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [letters[i], letters[j]] = [letters[j], letters[i]];
+    }
+    const step = 110;
+    letters.forEach((el, i) => this.dropLetter(el, start + i * step));
+    const markDelay = start + letters.length * step + 160;
+    if (mark) this.dropLetter(mark, markDelay);
+    stamps.forEach((el, i) => this.stamp(el, markDelay + 720 + i * 400, i));
+  }
+
+  /** Arrive de près, s'écrase sur la page, puis se relâche */
+  private stamp(el: HTMLElement, delay: number, index: number) {
+    el.style.transformOrigin = ['78% 68%', '87% 88%'][index]; // centre de « with », de « kid(s) »
+    el.animate(
+      [
+        { transform: 'scale(2.4)', opacity: 0, easing: 'cubic-bezier(0.6, 0, 1, 0.6)' },
+        { transform: 'scale(0.9)', opacity: 1, offset: 0.6, easing: 'ease-out' },
+        { transform: 'scale(1)', opacity: 1 },
+      ],
+      { duration: 340, delay, fill: 'backwards' }
+    );
+  }
+
+  private dropLetter(el: HTMLElement, delay: number) {
+    const top = el.getBoundingClientRect().bottom;
+    el.animate(
+      [
+        { transform: `translateY(${-top}px)`, easing: 'cubic-bezier(0.45, 0, 0.9, 0.55)' },
+        { transform: 'translateY(0)', offset: 0.56, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' },
+        { transform: 'translateY(-16px)', offset: 0.76, easing: 'cubic-bezier(0.65, 0, 0.8, 0.4)' },
+        { transform: 'translateY(0)' },
+      ],
+      { duration: 800, delay, fill: 'backwards' }
+    );
   }
 
   async openAgendaEventInfo(agendaEvent: AgendaEvent) {
@@ -290,7 +472,8 @@ export class UserStatusPage implements OnInit, OnDestroy {
   }
 
   async openCreateEventPerso() {
-    const navigationExtras: NavigationExtras = {
+    const navigationExtras: ZoomNavigation = {
+      animation: zoomTransition,
       state: {
         tsDate: new Date().getTime(),
         is_multi: false,
@@ -303,7 +486,8 @@ export class UserStatusPage implements OnInit, OnDestroy {
   }
 
   async openCreateEventDyspo() {
-    const navigationExtras: NavigationExtras = {
+    const navigationExtras: ZoomNavigation = {
+      animation: zoomTransition,
       state: {
         tsDate: new Date().getTime(),
         is_multi: true,
@@ -317,7 +501,8 @@ export class UserStatusPage implements OnInit, OnDestroy {
   }
 
   async openCreateEventDyspoWithKids() {
-    const navigationExtras: NavigationExtras = {
+    const navigationExtras: ZoomNavigation = {
+      animation: zoomTransition,
       state: {
         tsDate: new Date().getTime(),
         is_multi: true,

@@ -133,7 +133,7 @@ ion-segment-button {
   &[data-event-type] {
     --event-color: #f95812; // perso
 
-    &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo-dark); }
+    &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo); }
     &[data-event-type='KIDS'] { --event-color: var(--d-dyspo-kids); }
     &[data-event-type='FREE'] { --event-color: #f5c842; }
 

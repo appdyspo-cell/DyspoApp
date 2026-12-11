@@ -1,9 +1,11 @@
-<ion-content [fullscreen]="true" class="bg_color">
+<!-- forceOverscroll désactivé : sinon iOS laisse défiler la page même quand tout tient à l'écran -->
+<ion-content [fullscreen]="true" [forceOverscroll]="false" class="bg_color">
   <div class="main">
     <!-- ── Bloc Notifications ──────────────────────────────────────── -->
     <div class="notif-center" (click)="openAllNotifications()">
       <div class="notif-icon-wrap">
-        <ion-icon name="notifications-outline" class="notif-bell-icon"></ion-icon>
+        <ion-icon name="notifications-outline" class="notif-bell-icon"
+          [class.notif-bell-icon--ring]="totalNotifications > 0"></ion-icon>
         <div class="notif-badge-dot" *ngIf="totalNotifications > 0">{{ totalNotifications }}</div>
       </div>
       <span class="notif-label">Notifications</span>
@@ -18,10 +20,13 @@
     <!-- ── Bulle statut (tap → modal) ─────────────────────────── -->
     <button id="open-status-modal" class="status-bubble-block animate__animated animate__fadeIn">
       <span class="status-tap-hint">Appuyer pour changer</span>
-      <ion-img *ngIf="todayDyspo?.userDyspo === dyspoStatus.DYSPO"        src="/assets/newimg/home_dyspo.png"></ion-img>
-      <ion-img *ngIf="todayDyspo?.userDyspo === dyspoStatus.DYSPOWITHKIDS" src="/assets/newimg/home_dyspo_wk.png"></ion-img>
-      <ion-img *ngIf="todayDyspo?.userDyspo === dyspoStatus.NODYSPO"       src="/assets/newimg/home_pas_dyspo.png"></ion-img>
-      <ion-img *ngIf="todayDyspo?.userDyspo === dyspoStatus.UNDEFINED"     src="/assets/newimg/home_pas_dyspo.png"></ion-img>
+      <ion-icon name="chevron-down-outline" class="status-tap-arrow" aria-hidden="true"></ion-icon>
+      <!-- Logo du statut : une image par lettre, animées une à une quand on choisit un statut -->
+      <div class="status-logo" [style.visibility]="logoHidden ? 'hidden' : null"
+        [class.status-logo--no]="todayDyspo?.userDyspo === dyspoStatus.NODYSPO">
+        <img #logoPiece *ngFor="let piece of statusLogo[todayDyspo?.userDyspo ?? dyspoStatus.UNDEFINED]"
+          [src]="piece" alt="" draggable="false" />
+      </div>
     </button>
 
     <!-- ── CTA ────────────────────────────────────────────────── -->
@@ -30,28 +35,35 @@
       <p class="cta-phrase" [class.cta-visible]="ctaVisible">{{ ctaPhrase }}</p>
     </div>
 
-    <ion-row
-      class="ion-justify-content-center"
-      style="margin-bottom: 35px; margin-top: 10px"
-    >
-      <ion-col size="4">
-        <div (click)="openCreateEventDyspo()">
-          <ion-img src="../../../assets/newimg/creer_event_dyspo.png"></ion-img>
-        </div>
-      </ion-col>
-      <ion-col size="4">
-        <div (click)="openCreateEventDyspoWithKids()">
-          <ion-img
-            src="../../../assets/newimg/creer_event_dyspo_wk.png"
-          ></ion-img>
-        </div>
-      </ion-col>
-      <ion-col size="4">
-        <div (click)="openCreateEventPerso()">
-          <ion-img src="../../../assets/newimg/creer_event_perso.png"></ion-img>
-        </div>
-      </ion-col>
-    </ion-row>
+    <!-- ── Créer un event : un bouton qui se déplie en trois ───── -->
+    <div #createMenuEl class="create-menu" [class.create-menu--open]="createMenuOpen"
+      (click)="closeCreateMenuAfterZoom()">
+      <button class="create-menu-choice create-menu-choice--left" aria-label="Créer un event dyspo"
+        [tabindex]="createMenuOpen ? 0 : -1"
+        (pointerenter)="breathe($event, true)" (pointerleave)="breathe($event, false)"
+        (click)="openCreateEventDyspo()">
+        <img src="assets/newimg/creer_event_dyspo.png" alt="" draggable="false" />
+      </button>
+      <button class="create-menu-choice create-menu-choice--center" aria-label="Créer un event dyspo avec kids"
+        [tabindex]="createMenuOpen ? 0 : -1"
+        (pointerenter)="breathe($event, true)" (pointerleave)="breathe($event, false)"
+        (click)="openCreateEventDyspoWithKids()">
+        <img src="assets/newimg/creer_event_dyspo_wk.png" alt="" draggable="false" />
+      </button>
+      <button class="create-menu-choice create-menu-choice--right" aria-label="Créer un rdv perso"
+        [tabindex]="createMenuOpen ? 0 : -1"
+        (pointerenter)="breathe($event, true)" (pointerleave)="breathe($event, false)"
+        (click)="openCreateEventPerso()">
+        <img src="assets/newimg/creer_event_perso.png" alt="" draggable="false" />
+      </button>
+      <button class="create-menu-trigger" [attr.aria-expanded]="createMenuOpen"
+        [tabindex]="createMenuOpen ? -1 : 0" (click)="setCreateMenu(true); $event.stopPropagation()">
+        <svg viewBox="0 0 183 159" aria-hidden="true">
+          <path d="M92 4C130 2 178 70 179 98C180 130 130 153 92 153C50 153 5 130 4 98C3 70 50 6 92 4Z" />
+        </svg>
+        <span>créer<br />un event</span>
+      </button>
+    </div>
 
     <!-- <div
       style="
@@ -83,7 +95,7 @@
         display: flex;
         align-items: center;
         width: 100%;
-        margin-bottom: 16px;
+        margin-bottom: 6px;
       "
     >
       <div style="border: 1px solid lightgray; width: 100%; height: 2px"></div>
@@ -109,7 +121,7 @@
     style="padding-bottom: 0px; padding-top: 0px"
   ></div> -->
 
-  <ion-card-content style="padding-top: 0">
+  <ion-card-content style="padding-top: 0; padding-bottom: 4px">
     <div *ngIf="nextAgendaEvents.length === 0">Aucun événement planifié</div>
     <div class="next-agenda-container">
       <app-agenda-event-mini
@@ -158,16 +170,19 @@
     </ion-card-content>
   </div> -->
 
-  <!-- ── Modal statut centré ──────────────────────────────────── -->
+  <!-- ── Choix du statut (lightbox) ───────────────────────────── -->
   <ion-modal
     #statusmodal
     trigger="open-status-modal"
     (willDismiss)="onWillDismiss($event)"
-    cssClass="status-center-modal"
+    [cssClass]="lightbox.cssClass"
+    [showBackdrop]="false"
+    [enterAnimation]="lightbox.enterAnimation"
+    [leaveAnimation]="lightbox.leaveAnimation"
   >
     <ng-template>
-      <div class="status-modal-content">
-        <div class="status-modal-inner">
+      <div class="status-lightbox" (click)="cancel()">
+        <div class="status-modal-content lightbox-card" (click)="$event.stopPropagation()">
 
           <div class="status-modal-header">
             <div class="status-modal-title">Mon statut du jour</div>
@@ -176,40 +191,25 @@
 
           <div class="status-options">
 
-            <button class="status-option status-opt-dyspo"
+            <button class="status-option status-opt-dyspo" aria-label="Je suis Dyspo !"
                     (click)="updateStatus(dyspoStatus.DYSPO)">
-              <ion-img src="/assets/newimg/home_dyspo.png" class="sopt-img"></ion-img>
-              <div class="sopt-text">
-                <span class="sopt-label">Je suis Dyspo !</span>
-                <span class="sopt-sub">Disponible pour sortir</span>
-              </div>
-              <ion-icon name="chevron-forward-outline" class="sopt-arrow"></ion-icon>
+              <img src="assets/newimg/home_dyspo.png" class="sopt-img" alt="" />
             </button>
 
             <button *ngIf="userSvc.userInfo?.with_kids"
-                    class="status-option status-opt-kids"
+                    class="status-option status-opt-kids" aria-label="Je suis Dyspo avec kids"
                     (click)="updateStatus(dyspoStatus.DYSPOWITHKIDS)">
-              <ion-img src="/assets/newimg/home_dyspo_wk.png" class="sopt-img"></ion-img>
-              <div class="sopt-text">
-                <span class="sopt-label">Dyspo avec kids</span>
-                <span class="sopt-sub">Disponible en famille</span>
-              </div>
-              <ion-icon name="chevron-forward-outline" class="sopt-arrow"></ion-icon>
+              <img src="assets/newimg/home_dyspo_wk.png" class="sopt-img" alt="" />
             </button>
 
-            <button class="status-option status-opt-nodyspo"
+            <button class="status-option status-opt-nodyspo" aria-label="Je ne suis pas Dyspo"
                     (click)="updateStatus(dyspoStatus.NODYSPO)">
-              <ion-img src="/assets/newimg/home_pas_dyspo.png" class="sopt-img"></ion-img>
-              <div class="sopt-text">
-                <span class="sopt-label">Pas Dyspo</span>
-                <span class="sopt-sub">Je ne suis pas dyspo</span>
-              </div>
-              <ion-icon name="chevron-forward-outline" class="sopt-arrow"></ion-icon>
+              <img src="assets/newimg/home_pas_dyspo.png" class="sopt-img" alt="" />
             </button>
 
           </div>
 
-          <button class="status-cancel-btn" (click)="modal.dismiss()">Annuler</button>
+          <button class="status-cancel-btn" (click)="cancel()">Annuler</button>
         </div>
       </div>
     </ng-template>

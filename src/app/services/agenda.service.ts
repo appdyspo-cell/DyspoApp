@@ -767,6 +767,11 @@ export class AgendaService {
     return result;
   }
 
+  /**
+   * Événements d'une personne en conflit avec `agendaEventToCompare` :
+   * - agendaEvents : ceux dont les horaires se chevauchent (puce orange)
+   * - sameDayEvents : tous ceux du même jour
+   */
   async getUserAgendaEvents(
     uid: string,
     agendaEventToCompare: AgendaEvent
@@ -782,17 +787,32 @@ export class AgendaService {
     const queryAgendaEvents = query(
       agendaEventsCollectionRef,
       where('members_uid', 'array-contains', this.uid),
-      where('start_date_ts', '>=', agendaEventToCompare.start_date_ts)
+      // 31 jours avant : pour voir aussi un événement long commencé plus tôt
+      where('start_date_ts', '>=', agendaEventToCompare.start_date_ts - 31 * 24 * 3600 * 1000),
+      where('start_date_ts', '<=', agendaEventToCompare.end_date_ts)
     );
 
     const querySnapshots = await getDocs(queryAgendaEvents);
 
     const events: AgendaEvent[] = [];
+    const sameDayEvents: AgendaEvent[] = [];
+    const compareStart = parseISO(agendaEventToCompare.startISO);
+    const compareEnd = parseISO(agendaEventToCompare.endISO);
     querySnapshots.forEach((snapshot) => {
       const eventResult = snapshot.data() as AgendaEvent;
 
       if (eventResult.members_uid?.includes(uid) && eventResult.uid !== agendaEventToCompare.uid) {
-        if (eventResult.end_date_ts <= agendaEventToCompare.end_date_ts) {
+        if (
+          eventResult.start_date_ts >= agendaEventToCompare.start_date_ts &&
+          eventResult.end_date_ts <= agendaEventToCompare.end_date_ts
+        ) {
+          sameDayEvents.push(eventResult);
+        }
+        // Deux événements qui se suivent (fin de l'un = début de l'autre) ne se chevauchent pas
+        if (
+          isBefore(parseISO(eventResult.startISO), compareEnd) &&
+          isBefore(compareStart, parseISO(eventResult.endISO))
+        ) {
           events.push(eventResult);
         }
       }
@@ -801,6 +821,7 @@ export class AgendaService {
     const result: UserAgendaEventsByDay = {
       uid,
       agendaEvents: events,
+      sameDayEvents,
       // day: agendaEventToCompare.day,
       // month: agendaEventToCompare.month,
       // year: agendaEventToCompare.year,

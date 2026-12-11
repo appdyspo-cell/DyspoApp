@@ -139,7 +139,7 @@
 
   i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 
-  &.pf-status-DYSPO         { background: var(--d-dyspo-light); color: #1f8a4c; i { background: var(--d-dyspo-dark); } }
+  &.pf-status-DYSPO         { background: var(--d-dyspo-light); color: #1f8a4c; i { background: var(--d-dyspo); } }
   &.pf-status-DYSPOWITHKIDS { background: var(--d-dyspo-kids-light); color: var(--d-dyspo-kids-dark); i { background: var(--d-dyspo-kids); } }
   &.pf-status-NODYSPO       { background: var(--d-no-dyspo-light); color: #c2410c; i { background: var(--d-no-dyspo); } }
 }

@@ -80,6 +80,7 @@
         </ion-button>
         <ion-button
           *ngIf="isConfirmedFriend(user.uid)"
+          class="friend-agenda-btn"
           fill="clear"
           slot="end"
           color="dark"
@@ -142,7 +143,7 @@
             slot="end"
             color="dark"
             (click)="showAgenda(friendListDoc, $event)"
-            class="animate__animated animate__fadeInRight"
+            class="friend-agenda-btn animate__animated animate__fadeInRight"
           >
             <!-- <ion-img src="assets/agenda.png"></ion-img> -->
             <ion-icon name="calendar-outline" slot="icon-only"></ion-icon>

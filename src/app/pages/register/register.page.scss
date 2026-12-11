@@ -552,8 +552,8 @@
 
   ion-checkbox {
     --size: 20px;
-    --checkbox-background-checked: var(--d-dyspo-dark);
-    --border-color-checked: var(--d-dyspo-dark);
+    --checkbox-background-checked: var(--d-dyspo);
+    --border-color-checked: var(--d-dyspo);
     flex-shrink: 0;
   }
 }

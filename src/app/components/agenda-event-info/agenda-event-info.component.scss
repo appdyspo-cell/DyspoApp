@@ -33,7 +33,7 @@
     --ev-accent: var(--d-dyspo);
     --ev-light:  var(--d-dyspo-light);
     --ev-text:   #184d2b;
-    --ev-dark:   var(--d-dyspo-dark);
+    --ev-dark:   var(--d-dyspo);
   }
   &.ev-FREE {
     --ev-accent: var(--d-free);
@@ -173,14 +173,12 @@
 
 // Header événement solo
 .ev-solo-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  text-align: center;
+  margin-top: -12px; // rapproché du badge « Perso »
   font-size: .88rem;
   font-weight: 700;
   color: var(--d-text-secondary);
 }
-.ev-solo-icon { font-size: 18px; }
 
 // ── ③ Corps blanc ────────────────────────────────────────────────────────────
 // Pas de flex ni overflow ici — c'est ion-content qui gère le scroll

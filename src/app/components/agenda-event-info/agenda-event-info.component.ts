@@ -229,7 +229,7 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
           member.firstname = 'Vous';
           this.my_dyspoStatus = dyspo.friend_dyspo;
           this.my_dyspoStatus_label = '';
-          this.my_agendaEvents = events.agendaEvents;
+          this.my_agendaEvents = events.sameDayEvents ?? [];
           this.my_agendaEvents_label = '';
 
           if (this.my_agendaEvents.length === 1) {

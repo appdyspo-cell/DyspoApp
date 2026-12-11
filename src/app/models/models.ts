@@ -169,6 +169,7 @@ export interface JoinRequest {
 export interface UserAgendaEventsByDay {
   uid: string;
   agendaEvents: AgendaEvent[];
+  sameDayEvents?: AgendaEvent[];
   // day: number;
   // month: number;
   // year: number;

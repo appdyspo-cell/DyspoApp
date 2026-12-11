@@ -22,6 +22,14 @@
   .notif-bell-icon {
     font-size: 32px;
     color: var(--d-text-secondary);
+
+    // Au moins une notification : la cloche se secoue toutes les 5 s, depuis son attache
+    &--ring {
+      transform-origin: 50% 8%;
+      animation: notif-bell-ring 5s ease-in-out 1s infinite;
+
+      @media (prefers-reduced-motion: reduce) { animation: none; }
+    }
   }
 
   .notif-badge-dot {
@@ -40,6 +48,16 @@
     justify-content: center;
     padding: 0 4px;
   }
+}
+
+// Secousse d'environ 0,9 s qui s'amortit, puis pause
+@keyframes notif-bell-ring {
+  0%, 18%, 100% { transform: rotate(0); }
+  2%  { transform: rotate(16deg); }
+  5%  { transform: rotate(-14deg); }
+  8%  { transform: rotate(11deg); }
+  11% { transform: rotate(-8deg); }
+  14% { transform: rotate(4deg); }
 }
 
 .notif-label {
@@ -102,6 +120,91 @@ ion-badge {
   }
 }
 
+// ── Créer un event : bouton qui se déplie (animation dans le .ts) ─────────────
+
+.create-menu {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 5px 40px;
+
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform, opacity;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 183 / 159;
+  }
+}
+
+.create-menu-choice {
+  grid-row: 1;
+  opacity: 0;
+  pointer-events: none;
+
+  &--left { grid-column: 1; }
+  &--center { grid-column: 2; }
+  &--right { grid-column: 3; }
+}
+
+.create-menu-trigger {
+  position: relative;
+  grid-area: 1 / 2;
+  color: #fff;
+  // `scale` et non `transform`, déjà pris par l'animation du menu
+  transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  @media (hover: hover) {
+    &:hover { scale: 1.08; }
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  path {
+    fill: var(--d-dyspo);
+  }
+
+  // Respiration légère et permanente
+  svg, span {
+    animation: create-menu-breathe 1.8s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+  }
+
+  span {
+    display: block;
+    position: relative;
+    font-family: var(--ion-font-family);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+}
+
+@keyframes create-menu-breathe {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+
+.create-menu--open {
+  .create-menu-choice { pointer-events: auto; }
+  .create-menu-trigger { pointer-events: none; }
+}
+
 // ── Bloc date ─────────────────────────────────────────────────────────────────
 
 .status-date-block {
@@ -135,7 +238,6 @@ ion-badge {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -148,12 +250,38 @@ ion-badge {
   ion-img { width: 100%; }
 }
 
+.status-logo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 358 / 196;
+  margin-top: -13px; // l'image a une marge vide en haut
+
+  // « no dyspo » : le « no » occupe cette marge ; le bas de page reste à la même hauteur
+  &--no {
+    margin-top: -3px;
+    margin-bottom: -10px;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+
 .status-tap-hint {
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--d-brand);
+  color: var(--d-text-tertiary);
   letter-spacing: 0.2px;
-  opacity: 0.85;
+}
+
+.status-tap-arrow {
+  margin-top: -2px;
+  font-size: 14px;
+  color: var(--d-text-tertiary);
 }
 
 // ── (legacy, gardé pour rétro-compat) ────────────────────────────────────────
@@ -172,24 +300,33 @@ ion-badge {
 
 // ── Modal statut redesigné ────────────────────────────────────────────────────
 
-.status-modal-content {
-  background: var(--d-surface-1);
-  width: 100%;
-  height: auto;
-  border-radius: 24px;
+.status-lightbox {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
 }
 
-.status-modal-inner {
+.status-modal-content {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  padding: 28px 20px 20px;
-  gap: 0;
+  align-items: center;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px 28px 12px;
+  border-radius: 24px;
+  background: var(--d-surface-1);
+  box-shadow: var(--d-shadow-xl);
+  will-change: transform; // zoom d'ouverture plus fluide
 }
 
 .status-modal-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .status-modal-title {
@@ -223,15 +360,14 @@ ion-badge {
 
 .status-option {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 12px 14px 12px 12px;
+  width: 230px;
+  padding: 18px 14px;
   border: none;
   border-radius: 16px;
   cursor: pointer;
   font-family: var(--ion-font-family);
-  text-align: left;
   -webkit-tap-highlight-color: transparent;
   transition: filter 0.1s ease;
 
@@ -240,63 +376,34 @@ ion-badge {
     filter: brightness(0.95);
   }
 
+  // Les images ont des marges vides en haut et en bas : on les rogne pour bien centrer le logo
   .sopt-img {
-    width: 52px;
-    flex-shrink: 0;
-  }
-
-  .sopt-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .sopt-label {
-    font-size: 1rem;
-    font-weight: 800;
-    line-height: 1.2;
-    transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  &:active .sopt-label {
-    transform: scale(1.08);
-  }
-
-  .sopt-sub {
-    font-size: 0.75rem;
-    font-weight: 500;
-    opacity: 0.75;
-  }
-
-  .sopt-arrow {
-    font-size: 18px;
-    opacity: 0.4;
-    flex-shrink: 0;
+    width: 135px;
+    aspect-ratio: 358 / 114;
+    object-fit: cover;
+    object-position: 50% 26%;
   }
 
   // Variants couleur
   &.status-opt-dyspo {
     background: var(--d-dyspo-light);
-    .sopt-label, .sopt-sub { color: #184d2b; }
   }
 
   &.status-opt-kids {
     background: var(--d-dyspo-kids-light);
-    .sopt-label, .sopt-sub { color: var(--d-dyspo-kids-dark); }
+    .sopt-img { aspect-ratio: 358 / 174; object-position: 50% 100%; }
   }
 
   &.status-opt-nodyspo {
     background: var(--d-no-dyspo-light);
-    .sopt-label { color: var(--d-no-dyspo); }
-    .sopt-sub   { color: var(--d-no-dyspo); }
+    .sopt-img { aspect-ratio: 358 / 132; object-position: 50% 4%; }
   }
 }
 
 // ── Bouton annuler ────────────────────────────────────────────────────────────
 
 .status-cancel-btn {
-  margin-top: 16px;
+  margin-top: 8px;
   background: transparent;
   border: none;
   font-family: var(--ion-font-family);
@@ -444,4 +551,9 @@ ion-badge {
       }
     }
   }
+}
+
+// La barre d'onglets couvre déjà la zone sûre du bas : l'ajouter créait un défilement inutile
+ion-content.bg_color {
+  --padding-bottom: 0px;
 }
