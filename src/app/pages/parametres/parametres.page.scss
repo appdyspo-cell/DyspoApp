@@ -253,7 +253,7 @@ app-alphabet-scroll {
 // ── Bas de page ───────────────────────────────────────────────────────────────
 .ct-bottom {
   gap: var(--d-space-2);
-  padding: var(--d-space-5) var(--d-space-4) calc(var(--d-space-16) + env(safe-area-inset-bottom));
+  padding: var(--d-space-5) var(--d-space-4) var(--d-space-4);
 
   .logo { width: 72px; margin-top: var(--d-space-3); }
 }

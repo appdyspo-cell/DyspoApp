@@ -3,7 +3,6 @@ import {
   Auth,
   UserCredential,
   createUserWithEmailAndPassword,
-  deleteUser,
   FacebookAuthProvider,
   GoogleAuthProvider,
   OAuthProvider,
@@ -12,10 +11,11 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from '@angular/fire/auth';
-import { Firestore, doc, setDoc, updateDoc } from '@angular/fire/firestore';
+import { Firestore, doc, setDoc } from '@angular/fire/firestore';
+import { Functions, httpsCallable } from '@angular/fire/functions';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { UtilsService } from './utils.service';
-import { AppUser, UserStatus } from '../models/models';
+import { AppUser } from '../models/models';
 import { environment } from 'src/environments/environment';
 
 @Injectable({
@@ -25,7 +25,8 @@ export class AuthService {
   constructor(
     private afAuth: Auth,
     private firestore: Firestore,
-    private utils: UtilsService
+    private utils: UtilsService,
+    private functions: Functions
   ) {}
 
   login(email: string, password: string): Promise<UserCredential> {
@@ -123,65 +124,23 @@ export class AuthService {
     });
   }
 
-  async removeAccount() {
-    const user = this.afAuth.currentUser;
-    if (!user) {
+  /**
+   * Suppression complète du compte, faite par la fonction serveur deleteMyAccount
+   * (événements, amitiés, dyspos, photo, puis compte de connexion), puis déconnexion.
+   * Renvoie false si la suppression a échoué : le compte est alors intact.
+   */
+  async removeAccount(): Promise<boolean> {
+    if (!this.afAuth.currentUser) {
       this.utils.log('Aucun utilisateur connecté');
-      return;
+      return false;
     }
-    const refUser = doc(this.firestore, 'users', user.uid);
     try {
-      // Anonymiser Firestore EN PREMIER pendant que le token est encore valide
-      await updateDoc(refUser, {
-        status: UserStatus.DELETED,
-        firstname: 'Compte effacé',
-        lastname: 'Compte effacé',
-        avatarPath: environment.DEFAULT_AVATAR,
-        email: '',
-      });
-      await deleteUser(user);
-      this.utils.log("L'utilisateur a été supprimé avec succès");
+      await httpsCallable(this.functions, 'deleteMyAccount', { timeout: 300000 })();
     } catch (error: any) {
-      this.utils.showFirebaseError(error);
-      this.utils.log("Erreur lors de la suppression :", error);
+      this.utils.log('Erreur lors de la suppression :', error);
+      return false;
     }
-
-    //return new Promise(async (resolved, reject) => {
-    // const uid = this.userInfo.id;
-    // this.fns
-    //   .httpsCallable('deleteUser')({
-    //     uid
-    //   })
-    //   .subscribe(
-    //     (res) => {
-    //       console.log(res);
-    //       if (res.success) {
-    //         console.log('Suppression User OK');
-    //         resolved('DELETED');
-    //         //Remove me from all games
-    //         //this.removeMeFromAllGames(uid);
-    //         //Remove friends
-    //         //this.removeMyFriends(uid);
-    //         this.afs.collection('users').doc(uid).update({
-    //           status: environment.userStatus.DELETED,
-    //           email: '',
-    //           phoneNumber: ''
-    //         });
-    //       } else {
-    //         console.log('Impossible de supprimer le user ', res.error);
-    //         reject(res.error);
-    //       }
-    //     },
-    //     (err) => {
-    //       let mess = err.message;
-    //       if (environment.errors[err.code]) {
-    //         mess = environment.errors[err.code];
-    //       }
-    //       reject(mess);
-    //     }
-    //   );
-    // Then logout
-    //this.logout();
-    // });
+    await this.logout().catch((e) => this.utils.log(e));
+    return true;
   }
 }

@@ -14,6 +14,8 @@
  * getSharedEvent              — aperçu dans l'app pour une personne connectée
  * requestJoinEvent            — « Demander à participer » (notifie l'organisateur)
  * answerJoinRequest           — l'organisateur (ou un éditeur) accepte ou refuse
+ *
+ * deleteMyAccount             — suppression complète du compte de l'utilisateur connecté
  */
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
@@ -22,6 +24,8 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { onRequest } = require('firebase-functions/v2/https');
 const { getMessaging } = require('firebase-admin/messaging');
+const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
 
 initializeApp();
 const db = getFirestore();
@@ -575,7 +579,6 @@ ${p.city ? `<div class="row">📍 ${e(p.city)} <span style="color:#a3b3bc">· ad
 // étant pré-rempli à l'inscription, les dispos ne prouvent rien.
 
 const crypto = require('crypto');
-const { getAuth } = require('firebase-admin/auth');
 
 const INVITE_BASE_URL = 'https://hello.dyspo.app/i/';
 const REFERRAL_TIERS = [
@@ -941,6 +944,131 @@ exports.invitePage = onRequest({ cors: false, memory: '256MiB' }, async (req, re
 
   res.set('Cache-Control', 'public, max-age=60');
   res.status(referrer ? 200 : 404).send(invitePageHtml({ referrer, code }));
+});
+
+// ── Suppression de compte ──────────────────────────────────────────────────
+//
+// deleteMyAccount — appelée depuis Paramètres > Supprimer mon compte.
+// Efface toutes les données de l'utilisateur connecté, puis son compte de connexion
+// (en dernier : si une étape échoue, l'app affiche une erreur et l'utilisateur peut
+// réessayer, son compte existant toujours).
+// Les messages qu'il a envoyés dans les discussions partagées sont conservés ;
+// l'app les signe « Ancien membre ».
+
+/** Requête collection group tolérante : sans index, on journalise et on continue */
+async function safeGroupQuery(label, query) {
+  try {
+    return (await query.get()).docs;
+  } catch (e) {
+    logger.warn(`deleteMyAccount: requête ${label} impossible`, { error: e.message });
+    return [];
+  }
+}
+
+exports.deleteMyAccount = onCall({ timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Connexion requise.');
+  logger.info('deleteMyAccount: début', { uid });
+
+  const userRef = db.doc(`users/${uid}`);
+  const userSnap = await userRef.get();
+  const me = userSnap.exists ? userSnap.data() : {};
+
+  const writer = db.bulkWriter();
+  writer.onWriteError((err) => {
+    if (err.failedAttempts < 3) return true;
+    logger.error('deleteMyAccount: écriture impossible', { path: err.documentRef.path, error: err.message });
+    return false;
+  });
+
+  // 1. Événements : supprimés s'il en est le seul membre, sinon il en est retiré
+  //    (et l'organisation passe au premier participant restant).
+  const [asMember, asInvited] = await Promise.all([
+    db.collection('agenda_events').where('members_uid', 'array-contains', uid).get(),
+    db.collection('agenda_events').where('members_invited_uid', 'array-contains', uid).get(),
+  ]);
+  const events = new Map();
+  [...asMember.docs, ...asInvited.docs].forEach((d) => events.set(d.id, d));
+  let eventsDeleted = 0;
+  let eventsLeft = 0;
+  for (const snap of events.values()) {
+    const ev = snap.data();
+    const others = (ev.members_uid || []).filter((u) => u !== uid);
+    if (others.length === 0) {
+      await db.recursiveDelete(snap.ref, writer); // messages et demandes compris
+      eventsDeleted++;
+      continue;
+    }
+    const update = {
+      members_uid: FieldValue.arrayRemove(uid),
+      members_invited_uid: FieldValue.arrayRemove(uid),
+      [uid]: FieldValue.delete(),
+    };
+    if (ev.admin_uid === uid) update.admin_uid = others[0];
+    writer.update(snap.ref, update);
+    eventsLeft++;
+  }
+
+  // 2. Ses demandes de participation à des événements dont il n'est pas membre
+  const joinRequests = await safeGroupQuery(
+    'join_requests',
+    db.collectionGroup('join_requests').where('uid', '==', uid)
+  );
+  joinRequests.forEach((d) => writer.delete(d.ref));
+
+  // 3. Amitiés : on efface aussi sa fiche dans la liste de chacun de ses amis,
+  //    pour qu'il disparaisse de leurs listes.
+  const myFriends = await db.collection(`friends/${uid}/friend_list`).get();
+  myFriends.docs.forEach((d) => writer.delete(db.doc(`friends/${d.id}/friend_list/${uid}`)));
+
+  // 4. Groupes d'amis des autres qui le contiennent
+  const groups = await safeGroupQuery(
+    'friend_group_list',
+    db.collectionGroup('friend_group_list').where('members_uid', 'array-contains', uid)
+  );
+  groups
+    .filter((d) => !d.ref.path.startsWith(`friend_groups/${uid}/`))
+    .forEach((d) => writer.update(d.ref, { members_uid: FieldValue.arrayRemove(uid) }));
+
+  // 5. Ses propres données
+  for (const path of [`friends/${uid}`, `friend_groups/${uid}`, `agenda_dyspos/${uid}`, `chatrooms/${uid}`]) {
+    await db.recursiveDelete(db.doc(path), writer);
+  }
+
+  // 6. Parrainage
+  if (me.referral_code) writer.delete(db.doc(`referral_codes/${me.referral_code}`));
+  if (me.email) writer.delete(db.doc(`referral_pending/${emailKey(me.email)}`));
+
+  // 7. Fiche utilisateur
+  await db.recursiveDelete(userRef, writer);
+  await writer.close();
+
+  // 8. Photo de profil
+  try {
+    await getStorage().bucket().file(`avatarsStorage/avatar_${uid}.jpg`).delete({ ignoreNotFound: true });
+  } catch (e) {
+    logger.warn('deleteMyAccount: photo non supprimée', { uid, error: e.message });
+  }
+
+  // 9. Compte de connexion, en dernier
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') {
+      logger.error('deleteMyAccount: compte de connexion non supprimé', { uid, error: e.message });
+      throw new HttpsError('internal', 'La suppression du compte a échoué.');
+    }
+  }
+
+  logger.info('deleteMyAccount: terminé', {
+    uid,
+    eventsDeleted,
+    eventsLeft,
+    friends: myFriends.size,
+    joinRequests: joinRequests.length,
+    groups: groups.length,
+  });
+  return { ok: true };
 });
 
 // Exportés pour les tests locaux (node -e)

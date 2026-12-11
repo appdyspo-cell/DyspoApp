@@ -343,14 +343,28 @@ export class ParametresPage implements OnInit {
         },
         {
           text: 'OUI',
+          // Pas d'await : la fenêtre se ferme tout de suite, la roue d'attente prend le relais
           handler: () => {
-            this.authSvc.removeAccount();
+            this.confirmDeleteAccount();
           },
         },
       ],
     });
 
     await alert.present();
+  }
+
+  private async confirmDeleteAccount() {
+    this.utils.showLoader();
+    const ok = await this.authSvc.removeAccount();
+    this.utils.hideLoader();
+    if (ok) {
+      this.utils.showToastSuccess('Ton compte a été supprimé');
+    } else {
+      this.utils.showToastError(
+        "La suppression n'a pas abouti. Vérifie ta connexion et réessaie."
+      );
+    }
   }
 
   async openMail() {

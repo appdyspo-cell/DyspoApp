@@ -99,7 +99,7 @@
           <div class="wa-bubble">
             <!-- Sender Name for Groups -->
             <h6 class="wa-sender-name" *ngIf="msg.sender !== my_uid" [style.color]="getSenderColor(msg.sender)">
-              {{member_infos_obj[msg.sender]?.firstname}}
+              {{member_infos_obj[msg.sender]?.firstname || (member_infos.length ? 'Ancien membre' : '')}}
             </h6>
 
             <!-- Attachment Image -->
