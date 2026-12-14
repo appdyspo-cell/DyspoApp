@@ -75,14 +75,30 @@
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
+// La page remplit l'écran quelle que soit la taille du téléphone : la place libre est
+// répartie entre les blocs de .main, avec une petite part sous les événements.
+// S'il n'y a pas de place libre, les marges habituelles restent et la page défile.
+.home {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100% + 8px); // toujours quelques pixels à faire défiler : page moins statique
+}
+
+.next-events {
+  flex: 0.2 0 auto;
+  min-height: 114px; // place d'un événement : rien ne bouge quand il arrive
+  padding-top: 0;
+  padding-bottom: 4px;
+}
+
 .main {
-  //height: 100vh;
+  flex: 1 0 auto;
   display: flex;
   padding: var(--ion-safe-area-top) 5px 0px 5px;
   position: relative;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
 }
 
 ion-badge {
@@ -161,7 +177,8 @@ ion-badge {
   // `scale` et non `transform`, déjà pris par l'animation du menu
   transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  @media (hover: hover) {
+  // `pointer: fine` : certains Android se disent capables de survol et resteraient agrandis
+  @media (hover: hover) and (pointer: fine) {
     &:hover { scale: 1.08; }
   }
 
@@ -177,9 +194,9 @@ ion-badge {
     fill: var(--d-dyspo);
   }
 
-  // Respiration légère et permanente
+  // Respiration permanente
   svg, span {
-    animation: create-menu-breathe 1.8s ease-in-out infinite alternate;
+    animation: create-menu-breathe 1.4s ease-in-out infinite alternate;
 
     @media (prefers-reduced-motion: reduce) { animation: none; }
   }
@@ -197,12 +214,16 @@ ion-badge {
 
 @keyframes create-menu-breathe {
   from { transform: scale(1); }
-  to { transform: scale(1.04); }
+  to { transform: scale(1.1); }
 }
 
 .create-menu--open {
   .create-menu-choice { pointer-events: auto; }
-  .create-menu-trigger { pointer-events: none; }
+  .create-menu-trigger {
+    pointer-events: none;
+
+    svg, span { animation-play-state: paused; } // invisible : inutile de l'animer
+  }
 }
 
 // ── Bloc date ─────────────────────────────────────────────────────────────────

@@ -27,18 +27,22 @@ ion-header {
 
 // ── Compteur ─────────────────────────────────────────────────────────────────
 .rw-hero {
+  position: relative;
+  overflow: hidden;
   margin: var(--d-space-4);
   padding: var(--d-space-5) var(--d-space-5) var(--d-space-4);
   border-radius: var(--d-radius-2xl);
   // Même vert que le bloc « Mes récompenses » de la page Paramètres
   background: linear-gradient(120deg, #3cc06c 0%, var(--d-dyspo-dark) 55%, var(--d-dyspo) 100%);
   color: var(--d-text-inverse);
-  box-shadow: 0 10px 22px -10px rgba(46, 170, 92, 0.85);
 
   // Le style général des paragraphes les mettait en gris : textes en blanc sur le bloc
   p {
     color: var(--d-text-inverse);
   }
+
+  // Contenu au-dessus des ronds animés
+  > :not(.rw-bubbles) { position: relative; }
 }
 
 .rw-hero-top {
@@ -101,13 +105,32 @@ ion-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--d-space-2);
   margin-top: var(--d-space-3);
 }
 
 .rw-avatars {
   display: flex;
+  gap: 4px;
+}
 
-  .rw-av + .rw-av { margin-left: -8px; }
+.rw-friend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 46px;
+}
+
+.rw-friend-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .rw-av {

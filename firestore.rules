@@ -177,6 +177,31 @@ service cloud.firestore {
     // Lus et écrits par les fonctions serveur uniquement : couverts par la règle
     // « Deny everything else » ci-dessous.
 
+    // ── Mesure d'utilisation (back-office) ─────────────────────────────────────
+    // Un document par personne et par jour, écrit par l'app (UsageService).
+    // Lu uniquement côté serveur. Seuls des compteurs et des valeurs connues passent.
+    function usagePages() {
+      return ['statut', 'calendrier', 'creation_event', 'amis', 'contacts', 'discussions',
+              'discussion', 'notifications', 'compte', 'recompenses'];
+    }
+
+    match /usage_days/{usageId} {
+      allow create, update: if isAuth()
+        && usageId == request.auth.uid + '_' + request.resource.data.day
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'day', 'platform', 'version', 'last_ms', 'opens', 'pages'])
+        && request.resource.data.platform in ['ios', 'android', 'web']
+        && request.resource.data.version is string
+        && request.resource.data.version.size() <= 20
+        && request.resource.data.last_ms is int
+        && request.resource.data.opens is int
+        && request.resource.data.pages is map
+        && request.resource.data.pages.keys().hasOnly(usagePages());
+      allow read, delete: if false;
+    }
+
     // ── Deny everything else ──────────────────────────────────────────────────
     match /{document=**} {
       allow read, write: if false;

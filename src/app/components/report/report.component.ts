@@ -64,7 +64,7 @@ export class ReportComponent implements OnInit {
       .warnReportUser(this.user_id, this.report_text)
       .then((res) => {
         this.utils.showAlertSuccess(
-          'OK',
+          'Signalement envoyé',
           'Le groupe a été signalé. Votre requête va être examinée.'
         );
         this.modalCtrl.dismiss();

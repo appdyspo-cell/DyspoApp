@@ -244,7 +244,7 @@ async function sendSuggestion(token, s) {
       kids: s.kids ? '1' : '0',
       friends: s.friends.map((f) => f.uid).join(','),
     },
-    apns: { payload: { aps: { sound: 'default' } } },
+    apns: { payload: { aps: { sound: 'default', badge: 1 } } },
     android: { notification: { sound: 'default' } },
   });
   return { title, body };
@@ -407,7 +407,7 @@ async function pushTo(uid, notification, data) {
       token: user.notificationToken,
       notification,
       data,
-      apns: { payload: { aps: { sound: 'default' } } },
+      apns: { payload: { aps: { sound: 'default', badge: 1 } } },
       android: { notification: { sound: 'default' } },
     });
   } catch (err) {
@@ -1034,6 +1034,10 @@ exports.deleteMyAccount = onCall({ timeoutSeconds: 300, memory: '512MiB' }, asyn
   for (const path of [`friends/${uid}`, `friend_groups/${uid}`, `agenda_dyspos/${uid}`, `chatrooms/${uid}`]) {
     await db.recursiveDelete(db.doc(path), writer);
   }
+
+  // Mesure d'utilisation
+  const usage = await db.collection('usage_days').where('uid', '==', uid).get();
+  usage.docs.forEach((d) => writer.delete(d.ref));
 
   // 6. Parrainage
   if (me.referral_code) writer.delete(db.doc(`referral_codes/${me.referral_code}`));

@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { AlertController, ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { Friend, AppUser, FriendStatus, UserDyspoStatus } from 'src/app/models/models';
 import { AgendaService } from 'src/app/services/agenda.service';
 import { FriendsService } from 'src/app/services/friends.service';
@@ -33,7 +33,6 @@ export class FriendProfileComponent implements OnInit {
 
   constructor(
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController,
     private friendsSvc: FriendsService,
     private agendaSvc: AgendaService,
     private utils: UtilsService
@@ -93,32 +92,21 @@ export class FriendProfileComponent implements OnInit {
   }
 
   async removeFriend() {
-    const alert = await this.alertCtrl.create({
-      header: 'Supprimer cet ami ?',
+    const confirmed = await this.utils.confirmAction({
+      title: 'Supprimer cet ami ?',
+      icon: 'person-remove-outline',
       message: `${this.user.firstname} sera retiré de votre liste d'amis.`,
-      buttons: [
-        { text: 'Annuler', role: 'cancel' },
-        {
-          text: 'Supprimer',
-          role: 'destructive',
-          cssClass: 'alert-btn-danger',
-          handler: async () => {
-            this.removing = true;
-            try {
-              await this.friendsSvc.deleteFriend(
-                { friend_uid: this.user.uid } as Friend,
-                null
-              );
-              this.modalCtrl.dismiss('removed');
-            } catch (err) {
-              this.removing = false;
-              this.utils.showToastError('Erreur lors de la suppression');
-            }
-          },
-        },
-      ],
+      confirmText: 'Supprimer',
     });
-    await alert.present();
+    if (!confirmed) return;
+    this.removing = true;
+    try {
+      await this.friendsSvc.deleteFriend({ friend_uid: this.user.uid } as Friend, null);
+      this.modalCtrl.dismiss('removed');
+    } catch (err) {
+      this.removing = false;
+      this.utils.showToastError('Erreur lors de la suppression');
+    }
   }
 
   /** Accepter la demande d'ami reçue */

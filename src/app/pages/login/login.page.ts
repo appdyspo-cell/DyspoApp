@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { ModalController } from '@ionic/angular';
 
 import { UtilsService } from 'src/app/services/utils.service';
 
@@ -7,6 +8,8 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from 'src/app/services/auth.service';
 import { LoggerService } from 'src/app/services/logger.service';
+import { LIGHTBOX_MODAL } from 'src/app/components/lightbox-modal';
+import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 
 @Component({
     selector: 'app-login',
@@ -28,7 +31,8 @@ export class LoginPage implements OnInit {
     private utils: UtilsService,
     public translate: TranslateService,
     private logger: LoggerService,
-    private authService: AuthService
+    private authService: AuthService,
+    private modalCtrl: ModalController
   ) {}
 
   ngOnInit() {}
@@ -66,28 +70,12 @@ export class LoginPage implements OnInit {
   }
 
   async forgotPassword() {
-    const email = await this.utils.promptEmail({
-      title: 'Mot de passe oublié',
-      placeholder: 'Entrez votre email',
-      value: this.userInfo.email?.trim() || '',
+    const modal = await this.modalCtrl.create({
+      ...LIGHTBOX_MODAL,
+      component: ForgotPasswordComponent,
+      componentProps: { email: this.userInfo.email?.trim() || '' },
     });
-    if (email) {
-      this.authService
-        .resetPw(email)
-        .then(() => {
-          // Firebase (protection contre l'énumération d'adresses) répond OK même
-          // si aucun compte avec mot de passe n'existe : on ne peut pas affirmer
-          // que l'email est parti.
-          this.utils.showAlertSuccess(
-            'Vérifiez vos emails',
-            `Si un compte avec mot de passe existe pour ${email}, un email de réinitialisation vient d'être envoyé. ` +
-              `Pensez à vérifier vos spams.`
-          );
-        })
-        .catch((err: any) => {
-          this.utils.showFirebaseError(err);
-        });
-    }
+    modal.present();
   }
 
   // async biometricLogin() {

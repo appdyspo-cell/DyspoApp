@@ -225,49 +225,19 @@
   </ion-card>
 
   <ion-card *ngIf="!is_multi && mode==='new'">
-    <ion-item lines="none">
-      <ion-select
-        label="Récurrence"
-        [(ngModel)]="agendaEvent!.recurrence"
-        (ionChange)="onRecurrenceChanged($event)"
-        placeholder="Récurrence"
-        cancelText="Fermer"
-      >
-        <ion-select-option [value]="AgendaEventRecurrence.ONE"
-          >1 fois</ion-select-option
-        >
-        <ion-select-option [value]="AgendaEventRecurrence.DAILY"
-          >Quotidienne</ion-select-option
-        >
-        <ion-select-option [value]="AgendaEventRecurrence.WEEKLY"
-          >Hebdomadaire</ion-select-option
-        >
-      </ion-select>
+    <ion-item lines="none" button detail="false" (click)="chooseRecurrence()">
+      <ion-label>Récurrence</ion-label>
+      <span slot="end" class="choice-value">{{ recurrenceLabel }}<ion-icon name="caret-down-sharp"></ion-icon></span>
     </ion-item>
     <ion-item
       lines="none"
+      button
+      detail="false"
       *ngIf="agendaEvent?.recurrence !== AgendaEventRecurrence.ONE"
+      (click)="chooseRecurrenceDuration()"
     >
-      <ion-select
-        *ngIf="agendaEvent?.recurrence === AgendaEventRecurrence.WEEKLY"
-        label="Pendant"
-        [(ngModel)]="agendaEvent!.recurrence_nb"
-        placeholder="Pendant"
-      >
-        <ion-select-option *ngFor="let m of [1,2,3,4,5,6]" value="{{m}}"
-          >{{m}} mois</ion-select-option
-        >
-      </ion-select>
-      <ion-select
-        *ngIf="agendaEvent?.recurrence === AgendaEventRecurrence.DAILY"
-        label="Pendant"
-        [(ngModel)]="agendaEvent!.recurrence_nb"
-        placeholder="Pendant"
-      >
-        <ion-select-option *ngFor="let s of [1,2,3,4]" value="{{s}}"
-          >{{ getSemaineLabel(s)}}</ion-select-option
-        >
-      </ion-select>
+      <ion-label>Pendant</ion-label>
+      <span slot="end" class="choice-value">{{ recurrenceDurationLabel }}<ion-icon name="caret-down-sharp"></ion-icon></span>
     </ion-item>
   </ion-card>
 

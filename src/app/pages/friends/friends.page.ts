@@ -8,7 +8,6 @@ import {
 import { NavigationExtras, Router } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
 import {
-  AlertController,
   AnimationController,
   IonItemGroup,
   ModalController,
@@ -164,7 +163,6 @@ export class FriendsPage implements OnInit {
 
   constructor(
     public utils: UtilsService,
-    public alertCtrl: AlertController,
     public route: Router,
     private userSvc: UserService,
     public friendService: FriendsService,
@@ -284,37 +282,16 @@ export class FriendsPage implements OnInit {
     this.friendTodayDyspoMap = dyspoMap;
   }
 
-  promptDeleteFriend(friend: Friend, i: number) {
-    this.alertCtrl
-      .create({
-        header: 'Suppression',
-        message: 'Etes-vous sur de vouloir retirer cet ami de votre liste ?',
-
-        buttons: [
-          {
-            text: 'Annuler',
-            handler: (data: any) => {
-              console.log('Canceled', data);
-              const slidingItem = document.getElementById(
-                'slidingItem' + i
-              ) as any;
-              slidingItem.close();
-            },
-          },
-          {
-            text: 'Oui',
-            handler: (data: any) => {
-              const slidingItem = document.getElementById(
-                'slidingItem' + i
-              ) as any;
-              this.deleteFriend(friend, slidingItem);
-            },
-          },
-        ],
-      })
-      .then((res) => {
-        res.present();
-      });
+  async promptDeleteFriend(friend: Friend, i: number) {
+    const slidingItem = document.getElementById('slidingItem' + i) as any;
+    const confirmed = await this.utils.confirmAction({
+      title: 'Supprimer cet ami ?',
+      icon: 'person-remove-outline',
+      message: 'Voulez-vous vraiment retirer cet ami de votre liste ?',
+      confirmText: 'Supprimer',
+    });
+    if (confirmed) this.deleteFriend(friend, slidingItem);
+    else slidingItem?.close();
   }
 
   /** Annule une demande d'ami envoyée (supprime les deux fiches d'invitation) */
@@ -334,37 +311,16 @@ export class FriendsPage implements OnInit {
     this.deleteFriend(friend, slidingItem);
   }
 
-  promptDeleteFriendGroup(friendGroup: FriendGroup, i: number) {
-    this.alertCtrl
-      .create({
-        header: 'Suppression',
-        message: 'Etes-vous sur de vouloir supprimer ce groupe ?',
-
-        buttons: [
-          {
-            text: 'Annuler',
-            handler: (data: any) => {
-              console.log('Canceled', data);
-              const slidingItem = document.getElementById(
-                'slidingItemGroup' + i
-              ) as any;
-              slidingItem.close();
-            },
-          },
-          {
-            text: 'Oui',
-            handler: (data: any) => {
-              const slidingItem = document.getElementById(
-                'slidingItemGroup' + i
-              ) as any;
-              this.deleteFriendGroup(friendGroup, slidingItem);
-            },
-          },
-        ],
-      })
-      .then((res) => {
-        res.present();
-      });
+  async promptDeleteFriendGroup(friendGroup: FriendGroup, i: number) {
+    const slidingItem = document.getElementById('slidingItemGroup' + i) as any;
+    const confirmed = await this.utils.confirmAction({
+      title: 'Supprimer ce groupe ?',
+      icon: 'trash-outline',
+      message: `« ${friendGroup.label} » sera supprimé.`,
+      confirmText: 'Supprimer',
+    });
+    if (confirmed) this.deleteFriendGroup(friendGroup, slidingItem);
+    else slidingItem?.close();
   }
 
   async deleteFriend(friend: Friend, listElement: any) {

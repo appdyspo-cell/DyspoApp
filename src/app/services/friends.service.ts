@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromCache,
   getDocs,
   onSnapshot,
   query,
@@ -30,6 +31,7 @@ import { LoggerService } from './logger.service';
 import { ContactPayload, Contacts } from '@capacitor-community/contacts';
 import { environment } from 'src/environments/environment';
 import { App } from '@capacitor/app';
+import { isEqual } from 'lodash';
 
 @Injectable({
   providedIn: 'root',
@@ -127,15 +129,29 @@ export class FriendsService {
         reject('NO_UID');
       }
       const docRef = doc(this.firestore, `users`, friend.friend_uid!);
-      const docSnap = await getDoc(docRef);
+      const list = this.friends;
+      this.pendingFriends.set(friend.friend_uid!, friend);
+      // D'abord la copie du téléphone (immédiate), sinon le serveur
+      const cachedSnap = await getDocFromCache(docRef).catch(() => undefined);
+      const docSnap = cachedSnap?.exists()
+        ? cachedSnap
+        : await getDoc(docRef).catch(() => undefined);
 
-      if (docSnap.exists()) {
+      // Retiré de la liste pendant la lecture, ou liste rechargée entre-temps
+      if (this.pendingFriends.get(friend.friend_uid!) !== friend) {
+        reject('FRIEND_REMOVED');
+        return;
+      }
+      this.pendingFriends.delete(friend.friend_uid!);
+
+      if (docSnap?.exists()) {
         // console.log('Document data:', docSnap.data());
         const userData = docSnap.data() as AppUser;
         friend.userData = userData;
         friend.userData.uid = docSnap.id;
         this.friends.push(friend);
         resolve(friend);
+        if (docSnap === cachedSnap) this.refreshFriend(friend.friend_uid!, list);
       } else {
         // docSnap.data() will be undefined in this case !
         console.log('No such document!');
@@ -144,11 +160,27 @@ export class FriendsService {
     });
   }
 
+  /** Amis en cours de lecture : leurs changements arrivés entre-temps ne doivent pas être perdus */
+  private pendingFriends = new Map<string, Friend>();
+
+  /** Ami affiché depuis la copie du téléphone : met à jour sa photo et son nom s'ils ont changé */
+  private async refreshFriend(friendUid: string, list: Friend[]) {
+    const snap = await getDoc(doc(this.firestore, `users`, friendUid)).catch(() => undefined);
+    if (!snap?.exists() || list !== this.friends) return;
+    const friend = list.find((elt) => elt.friend_uid === friendUid);
+    if (!friend) return;
+    const userData = { ...(snap.data() as AppUser), uid: snap.id };
+    if (isEqual(friend.userData, userData)) return;
+    friend.userData = userData;
+    this.friendsSubject.next(this.friends);
+  }
+
   initService(uid: string) {
     console.log('Init Friend Service...');
     const that = this;
     this.friends = [];
     this.friendGroups = [];
+    this.pendingFriends.clear();
     const friendsCollectionRef = collection(
       this.firestore,
       `friends/${uid}/friend_list`
@@ -176,6 +208,9 @@ export class FriendsService {
               friendModified.userData = userData;
               this.friends[foundIndex] = friendModified;
               this.friendsSubject.next(this.friends);
+            } else {
+              const pending = this.pendingFriends.get(friendModified.friend_uid);
+              if (pending) Object.assign(pending, friendModified);
             }
           }
           if (change.type === 'added') {
@@ -202,6 +237,7 @@ export class FriendsService {
           if (change.type === 'removed') {
             const friendRemoved = change.doc.data() as Friend;
             friendRemoved.friend_uid = change.doc.id;
+            this.pendingFriends.delete(friendRemoved.friend_uid);
             const foundIndex = this.friends.findIndex(
               (elt) => elt.friend_uid === friendRemoved.friend_uid
             );

@@ -1,6 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
 import {
-  AlertController,
   ModalController,
   PopoverController,
 } from '@ionic/angular';
@@ -24,7 +23,6 @@ export class ChatMenuComponent implements OnInit {
 
   constructor(
     private popCtrl: PopoverController,
-    private alertCtrl: AlertController,
     private utils: UtilsService,
     private modalCtrl: ModalController,
     private chatSvc: ChatService
@@ -36,29 +34,13 @@ export class ChatMenuComponent implements OnInit {
 
   async requestBlock() {
     this.popCtrl.dismiss();
-    const alert = await this.alertCtrl.create({
-      //cssClass: 'my-custom-class',
-      header: 'Confirmation',
-      message: 'Voulez-vous vraiment bloquer cet utilisateur ?',
-      buttons: [
-        {
-          text: 'NON',
-          role: 'cancel',
-          cssClass: 'secondary',
-          handler: () => {
-            console.log('Confirm Cancel: blah');
-          },
-        },
-        {
-          text: 'OUI',
-          handler: () => {
-            this.blockUser();
-          },
-        },
-      ],
+    const confirmed = await this.utils.confirmAction({
+      title: 'Voulez-vous vraiment bloquer cet utilisateur ?',
+      icon: 'ban-outline',
+      confirmText: 'Oui',
+      cancelText: 'Non',
     });
-
-    await alert.present();
+    if (confirmed) this.blockUser();
   }
 
   blockUser() {
@@ -78,23 +60,13 @@ export class ChatMenuComponent implements OnInit {
   }
 
   async quitEvent() {
-    const alert = await this.alertCtrl.create({
-      header: 'Quitter le groupe',
+    const confirmed = await this.utils.confirmAction({
+      title: 'Quitter le groupe',
+      icon: 'exit-outline',
       message: "Voulez-vous vraiment quitter ce groupe ? Ceci effacera l'événement de votre agenda.",
-      cssClass: 'dyspo-alert-confirm',
-      buttons: [
-        {
-          text: 'Annuler',
-          role: 'cancel',
-        },
-        {
-          text: 'Quitter',
-          role: 'destructive',
-          handler: () => this.confirmQuitEvent(),
-        },
-      ],
+      confirmText: 'Quitter',
     });
-    await alert.present();
+    if (confirmed) this.confirmQuitEvent();
   }
   confirmQuitEvent() {
     this.popCtrl.dismiss({ friend: undefined }, 'quitevent');

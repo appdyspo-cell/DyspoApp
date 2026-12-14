@@ -153,7 +153,7 @@
     </ion-list>
   </div>
 
-  <div *ngIf="selectSegment === 'friendsgroup'" class="ion-no-margin">
+  <div *ngIf="selectSegment === 'friendsgroup'" class="ion-no-margin groups-list">
     <div *ngIf="friendGroups.length === 0" class="ion-padding ion-text-center">
       <strong>
         <ion-text style="color: rgb(100, 100, 100)"
@@ -314,7 +314,8 @@
   horizontal="center"
   vertical="bottom"
 >
-  <ion-fab-button (click)="openFriendGroupForm()">
-    <ion-icon class="zmdi zmdi-accounts-add"></ion-icon>
-  </ion-fab-button>
+  <ion-button class="btn-create-group" (click)="openFriendGroupForm()">
+    <ion-icon slot="start" class="zmdi zmdi-accounts-add"></ion-icon>
+    Créer un groupe
+  </ion-button>
 </ion-fab>

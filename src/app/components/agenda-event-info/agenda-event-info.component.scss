@@ -366,13 +366,13 @@
 
 .ev-p-conflict {
   position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 9px;
-  height: 9px;
+  // À côté du cercle de couleur, sans le toucher (comme dans la création d'un event)
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--d-no-dyspo);
-  border: 2px solid var(--d-surface-1);
   z-index: 2;
 }
 
@@ -426,6 +426,9 @@
     margin-top: 2px;
   }
 }
+
+// Rapproché des prénoms : la bande des participants a déjà sa marge en bas
+.ev-participants-section + .ev-avail-banner { margin-top: -8px; }
 
 // ── ④ Footer ancré en bas (flex-shrink: 0 dans .ev-wrap) ─────────────────────
 .ev-footer {

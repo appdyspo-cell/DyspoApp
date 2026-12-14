@@ -1,3 +1,4 @@
+import { chooseInModal } from 'src/app/components/choice-modal/choice-modal.component';
 import { ShareService } from 'src/app/services/share.service';
 import {
   ChangeDetectorRef,
@@ -15,7 +16,6 @@ import { NavigationExtras } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import {
   ActionSheetController,
-  AlertController,
   ModalController,
   NavController,
 } from '@ionic/angular';
@@ -91,7 +91,6 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
 
   constructor(
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController,
     private actionSheetCtrl: ActionSheetController,
     private agendaSvc: AgendaService,
     public userSvc: UserService,
@@ -408,38 +407,27 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
 
   /** Événement récurrent : choisir entre cette date, les suivantes ou toute la série */
   private async promptDeleteSeries(series: AgendaEvent[]) {
-    const remove = (events: AgendaEvent[]) => {
-      this.isPopoverOpen = false;
-      this.agendaSvc
-        .removeEvents(events)
-        .catch(() => this.utils.showToastError('Erreur lors de la suppression'))
-        .then(() => this.close());
-    };
-    const alert = await this.alertCtrl.create({
-      header: 'Supprimer l\'événement',
-      message: 'Cet événement se répète. Que voulez-vous supprimer ?',
-      cssClass: ['dyspo-alert-confirm', 'dyspo-alert-stacked'],
-      buttons: [
-        {
-          text: 'Cet événement',
-          role: 'destructive',
-          handler: () => remove([this.agendaEvent]),
-        },
-        {
-          text: 'Celui-ci et les suivants',
-          role: 'destructive',
-          handler: () =>
-            remove(series.filter((ev) => ev.start_date_ts >= this.agendaEvent.start_date_ts)),
-        },
-        {
-          text: 'Toute la série',
-          role: 'destructive',
-          handler: () => remove(series),
-        },
-        { text: 'Annuler', role: 'cancel' },
+    this.isPopoverOpen = false;
+    const choice = await chooseInModal(this.modalCtrl, {
+      title: 'Que voulez-vous supprimer ?',
+      icon: 'trash-outline',
+      options: [
+        { value: 'one', label: 'Cet événement', hint: 'Les autres dates restent dans votre agenda' },
+        { value: 'next', label: 'Celui-ci et les suivants' },
+        { value: 'all', label: 'Toute la série' },
       ],
     });
-    await alert.present();
+    if (!choice) return;
+    const events =
+      choice === 'one'
+        ? [this.agendaEvent]
+        : choice === 'next'
+        ? series.filter((ev) => ev.start_date_ts >= this.agendaEvent.start_date_ts)
+        : series;
+    this.agendaSvc
+      .removeEvents(events)
+      .catch(() => this.utils.showToastError('Erreur lors de la suppression'))
+      .then(() => this.close());
   }
 
   async shareEvent() {
@@ -488,42 +476,24 @@ export class AgendaEventInfoComponent implements OnInit, OnDestroy {
       return this.promptDeleteSeries(series);
     }
     const mine = this.isMyEvent;
-    const alert = await this.alertCtrl.create({
-      header: mine ? 'Supprimer l\'événement' : 'Quitter l\'événement',
+    this.isPopoverOpen = false;
+    const confirmed = await this.utils.confirmAction({
+      title: mine ? 'Supprimer l\'événement' : 'Quitter l\'événement',
+      icon: mine ? 'trash-outline' : 'exit-outline',
       message: mine
         ? 'Voulez-vous vraiment supprimer cet événement de votre agenda ?'
         : 'Voulez-vous vraiment quitter cet événement ? Il sera retiré de votre agenda.',
-      cssClass: 'dyspo-alert-confirm',
-      buttons: [
-        {
-          text: 'Annuler',
-          role: 'cancel',
-        },
-        {
-          text: mine ? 'Supprimer' : 'Quitter',
-          role: 'destructive',
-          handler: () => {
-            this.isPopoverOpen = false;
-            if (this.agendaEvent.admin_uid === this.userSvc.userInfo?.uid) {
-              if (this.new_admin_candidates.length > 0) {
-                this.modalNewAdminOpened = true;
-                return;
-              }
-              this.agendaSvc
-                .quitEvent(this.agendaEvent)
-                .then(() => this.close())
-                .catch((err) => { this.utils.showToastError(err); this.close(); });
-            } else {
-              this.agendaSvc
-                .quitEvent(this.agendaEvent)
-                .then(() => this.close())
-                .catch((err) => { this.utils.showToastError(err); this.close(); });
-            }
-          },
-        },
-      ],
+      confirmText: mine ? 'Supprimer' : 'Quitter',
     });
-    await alert.present();
+    if (!confirmed) return;
+    if (mine && this.new_admin_candidates.length > 0) {
+      this.modalNewAdminOpened = true;
+      return;
+    }
+    this.agendaSvc
+      .quitEvent(this.agendaEvent)
+      .catch((err) => this.utils.showToastError(err))
+      .then(() => this.close());
   }
 
   onProfile() {

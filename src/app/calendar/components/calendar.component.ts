@@ -318,11 +318,11 @@ export class CalendarComponent implements ControlValueAccessor, OnInit {
 
   async checkBeforeNavigate(): Promise<boolean> {
     return this.utils.confirmAction({
-      title: 'Voulez vous vraiment quitter?',
+      title: 'Voulez-vous vraiment quitter ?',
       message: 'Tous vos changements seront perdus',
       confirmText: 'Quitter',
       cancelText: 'Annuler',
-      destructive: true,
+      icon: 'exit-outline',
     });
   }
 

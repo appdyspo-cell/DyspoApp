@@ -31,7 +31,10 @@
           <img src="assets/logo_login.png" alt="" />
         </div>
 
-        <p class="startup-tag">On se voit quand ?</p>
+        <p class="startup-tag" *ngIf="!slowConnection">On se voit quand ?</p>
+        <p class="startup-tag startup-tag--slow" *ngIf="slowConnection">
+          Connexion lente…<br />On continue d'essayer
+        </p>
 
         <div class="startup-dots">
           <i class="startup-dots__dyspo"></i>

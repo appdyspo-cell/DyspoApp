@@ -17,6 +17,8 @@ import { ReportComponent } from 'src/app/components/report/report.component';
 
 import { AlphabetScrollComponent } from 'src/app/components/alphabet-scroll/alphabet-scroll.component';
 import { HelperComponent } from 'src/app/components/helper/helper.component';
+import { ConfirmModalComponent } from 'src/app/components/confirm-modal/confirm-modal.component';
+import { ChoiceModalComponent } from 'src/app/components/choice-modal/choice-modal.component';
 import { FriendProfileComponent } from 'src/app/components/friend-profile/friend-profile.component';
 import { StatusPickerComponent } from 'src/app/calendar/components/status-picker.component';
 import { WeekendSuggestionComponent } from 'src/app/components/weekend-suggestion/weekend-suggestion.component';
@@ -34,6 +36,8 @@ import { SharedEventComponent } from 'src/app/components/shared-event/shared-eve
     ReportComponent,
     AlphabetScrollComponent,
     HelperComponent,
+    ChoiceModalComponent,
+    ConfirmModalComponent,
     FriendProfileComponent,
     StatusPickerComponent,
     WeekendSuggestionComponent,
@@ -57,6 +61,8 @@ import { SharedEventComponent } from 'src/app/components/shared-event/shared-eve
     ReportComponent,
     AlphabetScrollComponent,
     HelperComponent,
+    ChoiceModalComponent,
+    ConfirmModalComponent,
     FriendProfileComponent,
     StatusPickerComponent,
     WeekendSuggestionComponent,

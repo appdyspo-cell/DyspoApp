@@ -25,7 +25,14 @@ import {
   initializeAuth,
   indexedDBLocalPersistence,
 } from '@angular/fire/auth';
-import { provideFirestore, getFirestore } from '@angular/fire/firestore';
+import {
+  provideFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  persistentSingleTabManager,
+} from '@angular/fire/firestore';
+import { clearCacheIfNeeded, limitAuthStartupWait } from './services/offline-cache';
 import { provideStorage, getStorage } from '@angular/fire/storage';
 import { Capacitor } from '@capacitor/core';
 import { getFunctions, provideFunctions } from '@angular/fire/functions';
@@ -59,12 +66,25 @@ export function createTranslateLoader(http: HttpClient) {
         { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
         provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
         provideAuth(() => {
-            if (Capacitor.isNativePlatform()) {
-                return initializeAuth(getApp(), { persistence: indexedDBLocalPersistence });
-            }
-            return getAuth();
+            const auth = Capacitor.isNativePlatform()
+                ? initializeAuth(getApp(), { persistence: indexedDBLocalPersistence })
+                : getAuth();
+            limitAuthStartupWait(auth, 2500);
+            return auth;
         }),
-        provideFirestore(() => getFirestore()),
+        provideFirestore(() => {
+            const firestore = initializeFirestore(getApp(), {
+                // Copie locale des données. forceOwnership : sans lui, relancer l'app juste
+                // après l'avoir fermée désactiverait la copie pour toute la session.
+                localCache: persistentLocalCache({
+                    tabManager: Capacitor.isNativePlatform()
+                        ? persistentSingleTabManager({ forceOwnership: true })
+                        : persistentMultipleTabManager(),
+                }),
+            });
+            clearCacheIfNeeded(firestore);
+            return firestore;
+        }),
         provideStorage(() => getStorage()),
         provideFunctions(() => getFunctions()),
         provideDatabase(() => getDatabase()),

@@ -1,0 +1,37 @@
+<ion-content (click)="dismiss()">
+  <div class="helper-backdrop">
+    <div class="helper-card lightbox-card" (click)="$event.stopPropagation()">
+
+      <div class="helper-header">
+        <div class="helper-header-icon">
+          <ion-icon [name]="icon"></ion-icon>
+        </div>
+        <div class="helper-header-text">
+          <div class="helper-title">{{ title }}</div>
+        </div>
+        <ion-button fill="clear" class="helper-close" aria-label="Fermer" (click)="dismiss()">
+          <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <div class="choice-list" role="radiogroup" [attr.aria-label]="title">
+        <button
+          *ngFor="let option of options"
+          type="button"
+          role="radio"
+          class="choice"
+          [class.choice--selected]="option.value === value"
+          [attr.aria-checked]="option.value === value"
+          (click)="choose(option)"
+        >
+          <span>
+            {{ option.label }}
+            <small *ngIf="option.hint">{{ option.hint }}</small>
+          </span>
+          <ion-icon *ngIf="option.value === value" name="checkmark-outline"></ion-icon>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</ion-content>

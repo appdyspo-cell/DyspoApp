@@ -85,7 +85,9 @@
       [outline]="activeFilter !== 'holidays'"
       [class.chip-active]="activeFilter === 'holidays'"
       (click)="toggleFilter('holidays')"
-      ><div class="chip-evt holidays">&nbsp;</div>
+      ><svg class="chip-holidays" viewBox="0 0 14 14" aria-hidden="true">
+        <circle cx="7" cy="7" r="6" pathLength="80" />
+      </svg>
       Vacances</ion-chip
     >
     <ion-chip
@@ -190,7 +192,7 @@
       >
         <div
           slot="start"
-          style="font-size: 1.05rem; font-weight: 600; margin: 0; width: 77px"
+          class="event-date"
         >
           <div
             *ngIf="agendaEvent.start_date_day_of_year === agendaEvent.end_date_day_of_year"

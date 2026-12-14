@@ -8,6 +8,7 @@ ion-header {
 }
 
 .event-wrapper {
+  border: 0;
   border-bottom: 1px solid lightgray;
   padding: 12px 5px 8px 5px;
   width: 100%;
@@ -32,57 +33,66 @@ ion-header {
   }
 }
 
-ion-list {
-  background: transparent;
-  padding: 0;
+// Demandes d'amis et de participation : même présentation que les invitations
+// (app-agenda-event-mini), avec la photo de la personne
+.request-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 8px 23px;
+  background: none;
+  color: var(--d-text-primary);
+  font: inherit;
+  text-align: left;
+
+  &:active { opacity: 0.7; }
 }
 
-ion-item {
-  --background: transparent;
-  --background-activated: var(--d-surface-2);
-  --background-hover: var(--d-surface-2);
+.request-avatar,
+.request-label {
+  --request-color: var(--d-brand);
+  --request-text: #fff;
+
+  &[data-event-type='SOLO']   { --request-color: var(--d-no-dyspo); }
+  &[data-event-type='KIDS']   { --request-color: var(--d-dyspo-kids); }
+  &[data-event-type='NOKIDS'] { --request-color: var(--d-dyspo); --request-text: var(--d-text-primary); }
+  &[data-event-type='FREE']   { --request-color: var(--d-free); --request-text: #3d2600; }
 }
 
-.friend-item {
-  --background: transparent;
-  --padding-start: var(--d-space-3);
-  --inner-padding-end: var(--d-space-3);
-  --inner-border-width: 1px;
-  --border-color: var(--d-surface-3);
-  --min-height: 68px;
-  transition: transform var(--d-duration-fast) var(--d-ease);
+.request-avatar {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  box-sizing: border-box;
+  border: 3px solid var(--request-color);
+  border-radius: 50%;
+  object-fit: cover;
+}
 
-  &:active { transform: scale(0.99); }
+.request-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 
-  ion-thumbnail {
-    width: 46px;
-    height: 46px;
-    --border-radius: 50%;
-    margin-right: var(--d-space-3);
-    flex-shrink: 0;
-    border: 2px solid var(--d-surface-3);
+  strong { font-weight: 600; }
 
-    img {
-      border-radius: 50%;
-      object-fit: cover;
-    }
+  strong, small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  ion-label {
-    ion-row:first-child {
-      font-size: 14px;
-      color: var(--d-text-primary);
-    }
-    ion-row:last-child {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--d-text-primary);
-    }
-  }
+  small { font-size: 0.8em; }
 }
 
-// Demandes de participation : titre de l'événement sous le prénom
-.join-event-title {
-  color: var(--d-text-secondary);
-  font-size: 0.9em;
+.request-label {
+  margin-top: 3px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--request-color);
+  color: var(--request-text);
+  font-size: 0.85rem;
+  line-height: 1.4em;
 }

@@ -48,11 +48,6 @@ ion-footer ion-toolbar {
   padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
 }
 
-// Alertes & toasts — padding bas minimum sur Android edge-to-edge
-ion-alert .alert-wrapper {
-  margin-bottom: env(safe-area-inset-bottom, 0px);
-}
-
 // Page background — propre, sans image de fond
 .bg_color {
   --background: var(--d-surface-0);
@@ -110,10 +105,12 @@ ion-header {
   ion-toolbar {
     --background: var(--d-surface-1);
     --color: var(--d-text-primary);
-    --border-width: 0;
+    // Filet du bas dessiné par le fond du toolbar, pas par un box-shadow : au retour
+    // iOS, Ionic n'anime que ce fond, une ombre resterait affichée jusqu'à la fin.
+    --border-width: 0 0 1px;
+    --border-color: rgba(26, 29, 35, 0.1);
     --padding-start: var(--d-space-4);
     --padding-end: var(--d-space-4);
-    box-shadow: var(--d-shadow-xs);
   }
 
   ion-title {
@@ -390,124 +387,6 @@ ion-action-sheet {
   .action-sheet-cancel .action-sheet-button-inner {
     color: var(--d-no-dyspo);
     font-weight: 700;
-  }
-}
-
-// ── 14. Alerts ────────────────────────────────────────────────────────────────
-
-ion-alert {
-  --background: var(--d-surface-1);
-  --border-radius: var(--d-radius-xl);
-  --box-shadow: var(--d-shadow-xl);
-
-  .alert-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--d-text-primary);
-  }
-
-  .alert-message {
-    font-size: 14px;
-    color: var(--d-text-secondary);
-    line-height: 1.5;
-  }
-
-  .alert-button {
-    font-weight: 600;
-    font-size: 16px;
-    color: var(--d-brand);
-    text-transform: none;
-
-    &.alert-button-role-destructive {
-      color: var(--d-no-dyspo);
-    }
-  }
-}
-
-.help-alert .alert-message {
-  white-space: pre-line;
-  text-align: left;
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
-// Choix multiples : un bouton par ligne, dans l'ordre
-.dyspo-alert-stacked .alert-button-group {
-  flex-direction: column !important;
-  flex-wrap: nowrap !important;
-  align-items: stretch !important;
-
-  .alert-button-inner {
-    justify-content: center;
-  }
-}
-
-// Suppression de compte : fantôme triste au-dessus du texte
-.delete-account-alert {
-  .alert-head {
-    text-align: center;
-
-    &::before {
-      content: '';
-      display: block;
-      width: 110px;
-      height: 110px;
-      margin: 0 auto var(--d-space-4);
-      background: url('/assets/newimg/fantome_triste.svg') center / contain no-repeat;
-    }
-  }
-
-  .alert-button-group {
-    justify-content: center;
-  }
-}
-
-.dyspo-alert-confirm {
-  .alert-wrapper {
-    max-width: 300px;
-    border-radius: var(--d-radius-xl);
-  }
-
-  .alert-head {
-    padding-bottom: var(--d-space-2);
-  }
-
-  .alert-title {
-    font-size: 16px !important;
-  }
-
-  .alert-message {
-    font-size: 13px !important;
-    padding-top: 0;
-  }
-
-  .alert-button-group {
-    padding: var(--d-space-2) var(--d-space-3) var(--d-space-3);
-    gap: var(--d-space-2);
-    flex-direction: row;
-    justify-content: center;
-  }
-
-  .alert-button {
-    border-radius: var(--d-radius-pill);
-    min-height: 36px;
-    padding: 0 var(--d-space-4);
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    margin: 0;
-    color: #fff !important;
-
-    &:not(.alert-button-role-destructive):not(.alert-button-role-cancel) {
-      background: var(--d-dyspo-kids);
-    }
-
-    &.alert-button-role-cancel {
-      background: var(--d-dyspo-kids);
-    }
-
-    &.alert-button-role-destructive {
-      background: var(--d-free);
-    }
   }
 }
 
@@ -861,6 +740,83 @@ ion-modal.lightbox-modal {
   --border-radius: 0;
   --background: transparent;
   --box-shadow: none;
+}
+
+// Onglets en haut de page (Amis, Discussions). L'effet de toucher d'Ionic est dessiné dans
+// un bouton interne à angles droits : il dépassait aux 4 coins du carré arrondi.
+ion-segment-button::part(native) {
+  border-radius: inherit;
+}
+
+// Onglet choisi : le picto et le texte grossissent un peu
+ion-segment-button[layout='icon-top'] {
+  ion-icon, ion-label {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+
+  &.segment-button-checked {
+    ion-icon { transform: scale(1.2); }
+    ion-label { transform: scale(1.15); }
+  }
+}
+
+// Couleur du type d'événement dans les listes : trait sous la date (calendrier), cercle autour
+// de la photo et pastilles (discussions)
+ion-list ion-item[data-event-type] {
+  --event-color: #f95812; // perso
+
+  &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo); }
+  &[data-event-type='KIDS']   { --event-color: var(--d-dyspo-kids); }
+  &[data-event-type='FREE']   { --event-color: #f5c842; }
+}
+
+// Ligne « libellé … valeur ▾ » qui ouvre un choix en lightbox (choice-modal)
+.choice-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  ion-icon {
+    font-size: 13px;
+    color: var(--d-text-tertiary);
+  }
+}
+
+// Fond du bloc vert « Mes récompenses » (pages Paramètres et Mes récompenses).
+// Ronds en transparence, en dérive lente et permanente. Les allers-retours horizontaux
+// et verticaux ont des durées différentes : la trajectoire ne se répète pas.
+.rw-bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation:
+      rw-drift-x var(--tx) ease-in-out infinite alternate,
+      rw-drift-y var(--ty) ease-in-out infinite alternate;
+    animation-delay: var(--delay), var(--delay);
+  }
+
+  i:nth-child(1) { width: 150px; height: 150px; left: 62%; top: -70px; opacity: 0.1;  --dx: -130px; --dy: 60px;  --tx: 17s; --ty: 11s; --delay: -4s; }
+  i:nth-child(2) { width: 80px;  height: 80px;  left: 30%; top: 70px;  opacity: 0.12; --dx: 110px;  --dy: -80px; --tx: 13s; --ty: 9s;  --delay: -7s; }
+  i:nth-child(3) { width: 110px; height: 110px; left: -35px; top: 30px; opacity: 0.08; --dx: 120px; --dy: -70px; --tx: 19s; --ty: 13s; --delay: -11s; }
+  i:nth-child(4) { width: 46px;  height: 46px;  left: 45%; top: 5px;   opacity: 0.15; --dx: -120px; --dy: 50px;  --tx: 15s; --ty: 8s;  --delay: -2s; }
+  i:nth-child(5) { width: 60px;  height: 60px;  left: 80%; top: 55px;  opacity: 0.13; --dx: -150px; --dy: -50px; --tx: 16s; --ty: 10s; --delay: -9s; }
+  i:nth-child(6) { width: 28px;  height: 28px;  left: 12%; top: 10px;  opacity: 0.18; --dx: 170px;  --dy: 60px;  --tx: 18s; --ty: 7s;  --delay: -14s; }
+}
+
+@keyframes rw-drift-x { to { translate: var(--dx) 0; } }
+@keyframes rw-drift-y { to { transform: translateY(var(--dy)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-bubbles i { animation: none; }
 }
 
 // ── 26. RTL support (conservé) ────────────────────────────────────────────────

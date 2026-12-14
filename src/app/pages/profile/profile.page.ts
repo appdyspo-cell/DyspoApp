@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { ActionSheetController } from '@ionic/angular';
+import { ActionSheetController, ModalController } from '@ionic/angular';
+import { ChoiceOption, chooseInModal } from 'src/app/components/choice-modal/choice-modal.component';
 import { AppUser, UserDyspoStatus } from 'src/app/models/models';
 import { AuthService } from 'src/app/services/auth.service';
 import { AgendaService } from 'src/app/services/agenda.service';
@@ -87,6 +88,7 @@ export class ProfilePage implements OnInit {
   };
 
   constructor(
+    private modalCtrl: ModalController,
     public actionSheetController: ActionSheetController,
     public storage: Storage,
     private authSvc: AuthService,
@@ -392,19 +394,41 @@ export class ProfilePage implements OnInit {
     this.authSvc.logout();
   }
 
+  private readonly zoneOptions: ChoiceOption<string>[] = [
+    {
+      value: 'zone_A',
+      label: 'Zone A',
+      hint: 'Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon et Poitiers.',
+    },
+    {
+      value: 'zone_B',
+      label: 'Zone B',
+      hint: 'Aix-Marseille, Amiens, Caen, Lille, Nancy-Metz, Nantes, Nice, Orléans-Tours, Reims, Rennes, Rouen et Strasbourg.',
+    },
+    {
+      value: 'zone_C',
+      label: 'Zone C',
+      hint: 'Créteil, Montpellier, Paris, Toulouse et Versailles.',
+    },
+  ];
+
+  get zoneChoiceLabel(): string {
+    return this.zoneOptions.find((o) => o.value === this.user?.geo_zone)?.label ?? 'Sélectionnez une zone';
+  }
+
+  async chooseZone() {
+    const value = await chooseInModal(this.modalCtrl, {
+      title: 'Zone scolaire',
+      icon: 'school-outline',
+      options: this.zoneOptions,
+      value: this.user.geo_zone,
+    });
+    if (value === undefined) return;
+    this.user.geo_zone = value;
+    this.getAcademies();
+  }
+
   getAcademies() {
-    switch (this.user?.geo_zone) {
-      case 'zone_A':
-        this.academies =
-          'Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon et Poitiers.';
-        break;
-      case 'zone_B':
-        this.academies =
-          'Aix-Marseille, Amiens, Caen, Lille, Nancy-Metz, Nantes, Nice, Orléans-Tours, Reims, Rennes, Rouen et Strasbourg.';
-        break;
-      case 'zone_C':
-        this.academies = 'Créteil, Montpellier, Paris, Toulouse et Versailles.';
-        break;
-    }
+    this.academies = this.zoneOptions.find((o) => o.value === this.user?.geo_zone)?.hint ?? '';
   }
 }

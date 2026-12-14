@@ -92,17 +92,9 @@
       ></ion-input>
     </ion-item>
 
-    <ion-item lines="none">
-      <ion-select
-        label="Zone scolaire"
-        [(ngModel)]="user.geo_zone"
-        (ionChange)="getAcademies()"
-        placeholder="Sélectionnez une zone"
-      >
-        <ion-select-option value="zone_A">Zone A</ion-select-option>
-        <ion-select-option value="zone_B">Zone B</ion-select-option>
-        <ion-select-option value="zone_C">Zone C</ion-select-option>
-      </ion-select>
+    <ion-item lines="none" button detail="false" (click)="chooseZone()">
+      <ion-label>Zone scolaire</ion-label>
+      <span slot="end" class="choice-value">{{ zoneChoiceLabel }}<ion-icon name="caret-down-sharp"></ion-icon></span>
     </ion-item>
 
     <div class="academies-note">

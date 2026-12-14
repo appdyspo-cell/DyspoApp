@@ -10,9 +10,9 @@ import {
   Firestore,
   collection,
   doc,
-  docData,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   setDoc,
   updateDoc,
@@ -48,6 +48,9 @@ export class UserService {
   appUserInfoObs$!: Observable<AppUser>;
   appUserInfoSubscription: Subscription = new Subscription();
 
+  /** Résolue quand le serveur a confirmé le profil (il est d'abord lu dans la copie du téléphone) */
+  serverProfileReady: Promise<void> = Promise.resolve();
+
   constructor(
     private firestore: Firestore,
     private authSvc: AuthService,
@@ -64,6 +67,8 @@ export class UserService {
   }
 
   public async subscribeUserInfo(uid: string) {
+    let confirmProfile!: () => void;
+    this.serverProfileReady = new Promise((done) => (confirmProfile = done));
     return new Promise<AppUser>((resolve, reject) => {
       if (this.docDataSubscribtion) {
         console.log('Unsubscribe previous user');
@@ -72,8 +77,18 @@ export class UserService {
       if (uid) {
         this.logger.logDebug('userSvc subscribe to ----- ', uid);
         const docRef = doc(this.firestore, 'users', uid);
-        this.docDataSubscribtion = docData(docRef).subscribe({
-          next: (firebaseUserDocData: any) => {
+        let lastData = '';
+        const stop = onSnapshot(docRef, { includeMetadataChanges: true }, {
+          next: (snap) => {
+            const { fromCache } = snap.metadata;
+            // Absent de la copie locale ≠ compte inexistant : on attend la réponse du serveur
+            if (!snap.exists() && fromCache) return;
+            if (!fromCache) confirmProfile();
+            const firebaseUserDocData: any = snap.data();
+            // Seul l'état de synchronisation a changé : rien à mettre à jour
+            const data = JSON.stringify(firebaseUserDocData);
+            if (firebaseUserDocData && data === lastData) return;
+            lastData = data;
             if (!firebaseUserDocData) {
               console.error('User not found');
               reject({ msg: 'Utilisateur non trouvé', error: true });
@@ -106,6 +121,7 @@ export class UserService {
             reject({ msg: 'Erreur de connexion au serveur', error: true });
           }
         });
+        this.docDataSubscribtion = new Subscription(stop);
       } else {
         reject('NOUID');
       }

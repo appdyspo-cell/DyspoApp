@@ -348,18 +348,28 @@ ion-button.btn-invite {
 
 // ── FAB ────────────────────────────────────────────────────────────────────────
 
-ion-fab-button {
+// Place pour faire remonter le dernier groupe au-dessus du bouton « Créer un groupe »
+.groups-list { padding-bottom: 76px; }
+
+.btn-create-group {
   --background: var(--d-brand-dark);
   --background-activated: var(--d-brand-dark);
   --box-shadow: var(--d-shadow-md);
   --border-radius: var(--d-radius-lg);
-  width: 52px;
+  --padding-start: 20px;
+  --padding-end: 20px;
   height: 52px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
   transition: transform var(--d-duration-fast) var(--d-spring);
 
-  &:active { transform: scale(0.92); }
+  &:active { transform: scale(0.95); }
 
-  ion-icon { font-size: 22px; }
+  ion-icon { font-size: 22px; margin-inline: 0 10px; }
 }
 
 // ── Bouton calendrier à droite d'un ami : il grossit en douceur au survol / au toucher ──

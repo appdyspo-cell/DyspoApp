@@ -2,6 +2,7 @@ import { Injectable, NgZone } from '@angular/core';
 
 import {
   AgendaEvent,
+  AgendaEventRecurrence,
   AppUser,
   Chatroom,
   DiscussionType,
@@ -27,9 +28,11 @@ import {
   NotificationReceivedEvent,
   Notification,
 } from '@capacitor-firebase/messaging';
-import { Device } from '@capacitor/device';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { format, isSameDay, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { flatMap } from 'lodash';
 import { AgendaEventInfoComponent } from '../components/agenda-event-info/agenda-event-info.component';
 import { WeekendSuggestionComponent } from '../components/weekend-suggestion/weekend-suggestion.component';
 import { ModalController, NavController } from '@ionic/angular';
@@ -146,12 +149,15 @@ export class NotificationService {
     await updateDoc(ref, { notificationToken: '' });
   }
 
+  /** Efface les notifications affichées et la puce de l'icône */
   resetBadgeCount() {
-    Device.getInfo().then((res) => {
-      if (res.platform !== 'web') {
-        FirebaseMessaging.removeAllDeliveredNotifications();
-      }
-    });
+    const platform = Capacitor.getPlatform();
+    if (platform === 'web') return;
+    // iOS : seul le plugin LocalNotifications remet aussi la puce à zéro
+    const plugin = platform === 'ios' ? LocalNotifications : FirebaseMessaging;
+    plugin
+      .removeAllDeliveredNotifications()
+      .catch((err) => console.log('ERR resetBadgeCount:', err));
   }
 
   async sendInviteFriendNotif(friend_uid: string) {
@@ -205,22 +211,30 @@ export class NotificationService {
     }
   }
 
-  async sendInviteAgendaEvent(uids: string[], agendaEvent: AgendaEvent) {
+  /** Profils des utilisateurs, par lots de 30 (limite Firestore d'une requête « in ») */
+  private async getUsersByUids(uids: string[]): Promise<AppUser[]> {
+    const lots: string[][] = [];
+    for (let i = 0; i < uids.length; i += 30) lots.push(uids.slice(i, i + 30));
+    const snaps = await Promise.all(
+      lots.map((lot) =>
+        getDocs(query(collection(this.firestore, 'users'), where('uid', 'in', lot)))
+      )
+    );
+    return flatMap(snaps, (snap) => snap.docs.map((d) => d.data() as AppUser));
+  }
+
+  /** isSeries : création d'un événement récurrent, une seule notification pour toute la série */
+  async sendInviteAgendaEvent(uids: string[], agendaEvent: AgendaEvent, isSeries = false) {
     if (!this.userSvc.userInfo) return;
     // Send notification
     console.log('Check to send notif or not');
     uids = uids.filter((uid) => {
       return uid !== this.userSvc.userInfo!.uid;
     });
-    const q = query(
-      collection(this.firestore, 'users'),
-      where('uid', 'in', uids)
-    );
-    const querySnapshots = await getDocs(q);
-    if (!querySnapshots.empty) {
+    const users = await this.getUsersByUids(uids);
+    if (users.length > 0) {
       const tokens: string[] = [];
-      querySnapshots.forEach((snapshot) => {
-        const user = snapshot.data() as AppUser;
+      users.forEach((user) => {
         if (user.appSettings?.eventInvitation && user.notificationToken) {
           tokens.push(user.notificationToken);
         }
@@ -238,7 +252,8 @@ export class NotificationService {
         ' ' +
         this.userSvc.userInfo!.lastname +
         ' propose un événement ' +
-        this.formatInvitMsg(agendaEvent);
+        this.formatInvitMsg(agendaEvent) +
+        (isSeries ? this.formatSeriesMsg(agendaEvent) : '');
       const f = httpsCallable(this.functions, 'test');
 
       f({
@@ -294,15 +309,10 @@ export class NotificationService {
       console.log('No notif to send');
       return;
     }
-    const q = query(
-      collection(this.firestore, 'users'),
-      where('uid', 'in', uids)
-    );
-    const querySnapshots = await getDocs(q);
-    if (!querySnapshots.empty) {
+    const users = await this.getUsersByUids(uids);
+    if (users.length > 0) {
       const tokens: string[] = [];
-      querySnapshots.forEach((snapshot) => {
-        const user = snapshot.data() as AppUser;
+      users.forEach((user) => {
         if (user.appSettings?.receiveNotification && user.notificationToken) {
           console.log('Send notif to', user.firstname);
           tokens.push(user.notificationToken);
@@ -333,6 +343,12 @@ export class NotificationService {
           console.log(err);
         });
     }
+  }
+
+  private formatSeriesMsg(agendaEvent: AgendaEvent): string {
+    return agendaEvent.recurrence === AgendaEventRecurrence.DAILY
+      ? ', puis chaque jour'
+      : ', puis chaque semaine';
   }
 
   formatInvitMsg(agendaEvent: AgendaEvent): string {

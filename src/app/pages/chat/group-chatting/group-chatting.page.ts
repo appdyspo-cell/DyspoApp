@@ -176,16 +176,9 @@ export class GroupChattingPage implements OnInit, OnDestroy {
           locale: fr,
         });
     } else {
-      this.display_date_1 =
-        'Du ' +
-        format(parseISO(this.agendaEvent.startISO), 'iii dd MMM HH:mm', {
-          locale: fr,
-        });
-      this.display_date_2 =
-        'Au ' +
-        format(parseISO(this.agendaEvent.endISO), 'iii dd MMM HH:mm', {
-          locale: fr,
-        });
+      // Format court : les deux dates doivent tenir sur une ligne de l'en-tête
+      this.display_date_1 = format(parseISO(this.agendaEvent.startISO), 'dd MMM HH:mm', { locale: fr });
+      this.display_date_2 = format(parseISO(this.agendaEvent.endISO), 'dd MMM HH:mm', { locale: fr });
     }
   }
 
@@ -221,7 +214,8 @@ export class GroupChattingPage implements OnInit, OnDestroy {
 
     this.firstVisibleMessageDoc = fetchedMessages.firstVisibleMessageDoc;
     console.log('First visible msg ', this.firstVisibleMessageDoc?.data());
-    await this.chatSvc.resetCount(this.agendaEvent);
+    // Sans réseau, le compteur ne peut pas être remis à zéro : on affiche quand même la discussion
+    await this.chatSvc.resetCount(this.agendaEvent).catch((err) => console.log('ERR resetCount:', err));
     this.markVisibleMessagesRead();
     this.scrollDown();
     this.chatSvc.listenMessages(this.agendaEvent);
@@ -486,10 +480,9 @@ export class GroupChattingPage implements OnInit, OnDestroy {
     console.log('is last message? ', isLastMessage);
     const confirmed = await this.utils.confirmAction({
       title: 'Voulez-vous supprimer ce message ?',
-      message: '',
+      icon: 'trash-outline',
       confirmText: 'Oui',
       cancelText: 'Non',
-      destructive: true,
     });
     if (confirmed && this.msgSelected) {
       this.chatSvc.deleteMessage(
@@ -508,7 +501,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   async reportMsg(ev: any) {
     const confirmed = await this.utils.confirmAction({
       title: 'Voulez-vous signaler ce message ?',
-      message: '',
+      icon: 'flag-outline',
       confirmText: 'Oui',
       cancelText: 'Non',
     });
@@ -539,7 +532,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
           .warnReportMsg(report_data)
           .then((res) => {
             this.utils.showAlertSuccess(
-              'OK',
+              'Signalement envoyé',
               'Le message a été signalé. Votre requête va être examinée.'
             );
           })
@@ -552,6 +545,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
   async reportGroup() {
     const text = await this.utils.promptTextarea({
       title: 'Signaler le groupe',
+      icon: 'flag-outline',
       placeholder: 'Décrivez ce qui vous dérange',
       confirmText: 'Envoyer',
     });
@@ -576,7 +570,7 @@ export class GroupChattingPage implements OnInit, OnDestroy {
         .warnReportGroup(report_data)
         .then((res) => {
           this.utils.showAlertSuccess(
-            'OK',
+            'Signalement envoyé',
             'Le groupe a été signalé. Votre requête va être examinée.'
           );
         })

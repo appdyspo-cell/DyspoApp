@@ -1,5 +1,6 @@
-<!-- forceOverscroll désactivé : sinon iOS laisse défiler la page même quand tout tient à l'écran -->
-<ion-content [fullscreen]="true" [forceOverscroll]="false" class="bg_color">
+<!-- forceOverscroll désactivé : le léger défilement voulu vient de .home (scss), identique sur iOS et Android -->
+<ion-content #content [fullscreen]="true" [forceOverscroll]="false" class="bg_color">
+  <div class="home">
   <div class="main">
     <!-- ── Bloc Notifications ──────────────────────────────────────── -->
     <div class="notif-center" (click)="openAllNotifications()">
@@ -121,7 +122,7 @@
     style="padding-bottom: 0px; padding-top: 0px"
   ></div> -->
 
-  <ion-card-content style="padding-top: 0; padding-bottom: 4px">
+  <ion-card-content class="next-events">
     <div *ngIf="nextAgendaEvents.length === 0">Aucun événement planifié</div>
     <div class="next-agenda-container">
       <app-agenda-event-mini
@@ -135,6 +136,7 @@
       </app-agenda-event-mini>
     </div>
   </ion-card-content>
+  </div>
   <!-- 
   <div *ngIf="invitations.length > 0">
     <ion-list-header>

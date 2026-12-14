@@ -237,7 +237,7 @@ export class AgendaPage implements AfterViewInit {
             this.cdr.detectChanges(); // force le repaint du calendrier après chargement async
           });
         } else {
-          this.utils.showAlert('Ne souhaite pas partager son calendrier');
+          this.utils.showAlert('Ne souhaite pas partager son calendrier', 'Calendrier privé', 'lock-closed-outline');
         }
       }
 
@@ -748,7 +748,11 @@ export class AgendaPage implements AfterViewInit {
   async openCreateEventForFriend() {
     const todayMorning = setHours(new Date(), 0);
     if (isBefore(new Date(addHours(this.selectedDateMs!, 1)), todayMorning)) {
-      this.utils.showAlert('Vous ne pouvez pas créer un événement dans le passé');
+      this.utils.showAlert(
+        'Vous ne pouvez pas créer un événement dans le passé',
+        'Date passée',
+        'calendar-outline'
+      );
       return;
     }
     const navigationExtras: NavigationExtras = {
@@ -766,7 +770,9 @@ export class AgendaPage implements AfterViewInit {
     console.log();
     if (isBefore(new Date(addHours(this.selectedDateMs!, 1)), todayMorning)) {
       this.utils.showAlert(
-        'Vous ne pouvez pas créer un événement dans le passé'
+        'Vous ne pouvez pas créer un événement dans le passé',
+        'Date passée',
+        'calendar-outline'
       );
       return;
     }

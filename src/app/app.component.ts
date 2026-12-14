@@ -1,6 +1,6 @@
 import { Component, inject, NgZone } from '@angular/core';
 import { Auth, User, authState, user } from '@angular/fire/auth';
-import { AlertController, ModalController, NavController, Platform } from '@ionic/angular';
+import { ModalController, NavController, Platform } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription } from 'rxjs';
 import { UserService } from './services/user.service';
@@ -10,6 +10,8 @@ import { ChatService } from './services/chat.service';
 import { AgendaService } from './services/agenda.service';
 import { NotificationService } from './services/notification.service';
 import { environment } from 'src/environments/environment';
+import { clearCacheOnNextLaunch, rememberCacheOwner } from './services/offline-cache';
+import { UsageService } from './services/usage.service';
 import { StartupService } from './services/startup.service';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from '@capacitor/app';
@@ -36,7 +38,10 @@ export class AppComponent {
   authState$: Observable<User | null>;
   authStateSubscription: Subscription;
   isLoading = true;
+  /** Réseau lent au démarrage : message sous le logo, l'app continue d'essayer */
+  slowConnection = false;
   private startup = inject(StartupService);
+  private usageSvc = inject(UsageService);
 
   constructor(
     private auth: Auth,
@@ -45,7 +50,6 @@ export class AppComponent {
     private navController: NavController,
     private modalCtrl: ModalController,
     private ngZone: NgZone,
-    private alertCtrl: AlertController,
     private remoteConfig: RemoteConfig,
 
     private userSvc: UserService,
@@ -92,40 +96,46 @@ export class AppComponent {
         if (aUser) {
           this.logger.logDebug('authStateSubscription', aUser);
 
-          // Filet de sécurité : si subscribeUserInfo ne résout ni ne rejette
-          // dans les 10s (réseau coupé, règles Firestore, etc.), on libère quand même
-          // le splash et on renvoie vers le login.
-          const splashSafetyTimer = setTimeout(() => {
-            this.logger.logDebug('WARN: splashSafetyTimer déclenché — Firestore trop lent');
-            this.hideStartupLoader();
-            this.navController.navigateRoot('/login');
-          }, 10000);
+          rememberCacheOwner(aUser.uid);
+
+          // Réseau lent ou coupé et rien encore sur le téléphone : on prévient et on
+          // laisse Firestore réessayer (l'utilisateur est connecté, pas de retour au login).
+          const slowConnectionTimer = setTimeout(
+            () => this.ngZone.run(() => (this.slowConnection = true)),
+            5000
+          );
 
           // Init user svc
           this.userSvc
             .subscribeUserInfo(aUser.uid)
             .then((appUser) => {
-              clearTimeout(splashSafetyTimer);
+              clearTimeout(slowConnectionTimer);
               this.initAllServices(appUser.uid!);
               this.logger.logDebug('validateAuthState userInfo ---> ', appUser);
               this.navController.navigateRoot('/tabs');
               setTimeout(() => {
                 this.hideStartupLoader();
                 this.checkForUpdate();
-                // Popup unique de 1ère configuration (utilisateurs existants sans calendrier)
-                // checkFirstCalendarSetup s'enchaîne avec checkCustodyRenewal si besoin.
-                this.checkFirstCalendarSetup(appUser).then(() => {
-                  this.checkCustodyRenewal(appUser);
-                });
                 // App ouverte depuis un lien d'événement alors qu'elle était fermée
                 this.openPendingDeepLink();
                 this.openPendingShare();
-                // Parrainage : invitation en attente, puis validation si le filleul est actif
-                this.referralSvc.afterLogin(appUser);
+                // Ces étapes modifient le compte : on attend le profil à jour du serveur,
+                // celui du téléphone peut dater de la dernière utilisation.
+                this.userSvc.serverProfileReady.then(() => {
+                  const freshUser = this.userSvc.userInfo;
+                  if (freshUser?.uid !== aUser.uid) return;
+                  // Popup unique de 1ère configuration (utilisateurs existants sans calendrier)
+                  // checkFirstCalendarSetup s'enchaîne avec checkCustodyRenewal si besoin.
+                  this.checkFirstCalendarSetup(freshUser).then(() => {
+                    this.checkCustodyRenewal(freshUser);
+                  });
+                  // Parrainage : invitation en attente, puis validation si le filleul est actif
+                  this.referralSvc.afterLogin(freshUser);
+                });
               }, 1200);
             })
             .catch(async (err) => {
-              clearTimeout(splashSafetyTimer);
+              clearTimeout(slowConnectionTimer);
               // Première connexion via un provider social (Google/Apple/Facebook) :
               // l'utilisateur Firebase Auth existe mais n'a pas encore de profil Firestore.
               if (err?.msg === 'Utilisateur non trouvé' && aUser.email) {
@@ -161,6 +171,7 @@ export class AppComponent {
           );
           this.navController.navigateRoot('/login');
 
+          clearCacheOnNextLaunch();
           this.killAllServices();
           this.userSvc.unsubscribeUserInfo();
         }
@@ -427,24 +438,14 @@ export class AppComponent {
       if (!minVersion || !storeUrl) return;
 
       if (this.compareVersions(currentVersion, minVersion) < 0) {
-        const alert = await this.alertCtrl.create({
-          header: 'Mise à jour disponible',
+        const update = await this.utils.confirmAction({
+          title: 'Mise à jour disponible',
+          icon: 'download-outline',
           message: `Une nouvelle version de Dyspo est disponible. Mettez à jour l'application pour continuer à profiter de toutes les fonctionnalités.`,
-          backdropDismiss: false,
-          buttons: [
-            {
-              text: 'Plus tard',
-              role: 'cancel',
-            },
-            {
-              text: 'Mettre à jour',
-              handler: () => {
-                this.utils.openExternal(storeUrl);
-              },
-            },
-          ],
+          confirmText: 'Mettre à jour',
+          cancelText: 'Plus tard',
         });
-        await alert.present();
+        if (update) this.utils.openExternal(storeUrl);
       }
     } catch (err) {
       this.logger.logDebug('checkForUpdate error (ignored)', err);
@@ -479,6 +480,7 @@ export class AppComponent {
     this.agendaSvc.initService(uid);
     this.chatSvc.initService(uid);
     this.notificationSvc.initService(uid);
+    this.usageSvc.start(uid);
     // Demandes de participation sur mes événements → liste des notifications
     this.shareSvc.watchMyJoinRequests(uid, this.agendaSvc.agendaEvents$);
 
@@ -497,6 +499,7 @@ export class AppComponent {
     this.agendaSvc.unsubscribeAllAfterLogoutEvent();
     this.chatSvc.unsubscribeAllAfterLogoutEvent();
     this.shareSvc.stopWatchingMyJoinRequests();
+    this.usageSvc.stop();
     //this.notifSvc.unsubscribeAllAfterLogoutEvent();
   }
 

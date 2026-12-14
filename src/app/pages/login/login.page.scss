@@ -18,8 +18,16 @@
 }
 
 ion-card {
+  width: 340px;
+  max-width: calc(100% - 26px);
   --background: transparent;
   box-shadow: none;
+}
+
+// Croix d'effacement tout à droite du champ
+ion-item.roundedInput8px {
+  --padding-end: 4px;
+  --inner-padding-end: 0;
 }
 
 .input {

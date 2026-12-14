@@ -1,16 +1,27 @@
 import { Injectable } from '@angular/core';
 import {
   ToastController,
-  AlertController,
   LoadingController,
+  ModalController,
 } from '@ionic/angular';
 import { environment } from 'src/environments/environment';
 
 import { LoggerService } from './logger.service';
+import { LIGHTBOX_MODAL } from 'src/app/components/lightbox-modal';
+import { ConfirmModalComponent } from 'src/app/components/confirm-modal/confirm-modal.component';
 import { fr } from 'date-fns/locale';
 import { format, parseISO } from 'date-fns';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
+
+export interface ConfirmOptions {
+  title: string;
+  message?: string;
+  icon?: string;
+  image?: string;
+  confirmText?: string;
+  cancelText?: string;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -20,8 +31,8 @@ export class UtilsService {
 
   constructor(
     private toast: ToastController,
-    private alertCtrl: AlertController,
     private loadCtrl: LoadingController,
+    private modalCtrl: ModalController,
     private logger: LoggerService
   ) {}
 
@@ -154,13 +165,9 @@ export class UtilsService {
       .then((res) => res.present());
   }
 
-  showAlert(message: any) {
-    this.alertCtrl
-      .create({
-        message,
-        buttons: ['ok'],
-      })
-      .then((res) => res.present());
+  /** Message simple, avec un bouton OK */
+  showAlert(message: any, title = 'Information', icon = 'information-outline') {
+    this.openConfirmModal({ title, icon, message: String(message?.message ?? message) });
   }
 
   showLoader() {
@@ -208,122 +215,43 @@ export class UtilsService {
     return Math.floor(100000 + Math.random() * 900000);
   }
 
-  showAlertError(message: string) {
-    this.alertCtrl
-      .create({
-        header: 'Erreur',
-        message,
-        buttons: ['OK'],
-      })
-      .then((alert) => alert.present());
+  showAlertError(message: any) {
+    this.showAlert(message, 'Erreur', 'alert-circle-outline');
   }
 
   showAlertSuccess(title: string, message: string) {
-    this.alertCtrl
-      .create({
-        header: title,
-        message,
-        buttons: ['OK'],
-      })
-      .then((alert) => alert.present());
+    this.showAlert(message, title, 'checkmark-outline');
   }
 
-  // Confirmation Oui/Non (remplace les anciens Swal.fire showDenyButton/showCancelButton)
-  confirmAction(opts: {
-    title?: string;
-    message: string;
-    confirmText?: string;
-    cancelText?: string;
-    destructive?: boolean;
-  }): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-      this.alertCtrl
-        .create({
-          header: opts.title,
-          message: opts.message,
-          cssClass: 'dyspo-alert-confirm',
-          // backdropDismiss: false évite que la Promise reste en suspens si l'utilisateur
-          // tape en dehors du dialog sans appuyer sur un bouton — ce qui bloquait toute
-          // navigation ultérieure dans le calendrier.
-          backdropDismiss: false,
-          buttons: [
-            {
-              text: opts.cancelText || 'Annuler',
-              role: 'cancel',
-              handler: () => resolve(false),
-            },
-            {
-              text: opts.confirmText || 'Confirmer',
-              role: opts.destructive ? 'destructive' : undefined,
-              handler: () => resolve(true),
-            },
-          ],
-        })
-        .then((alert) => alert.present());
+  /** Question en lightbox ; fermer le pop-up sans répondre vaut « non » */
+  async confirmAction(opts: ConfirmOptions): Promise<boolean> {
+    const { role } = await this.openConfirmModal({
+      confirmText: 'Confirmer',
+      cancelText: 'Annuler',
+      ...opts,
     });
+    return role === 'confirm';
   }
 
-  // Saisie d'un email avec validation (remplace les anciens Swal.fire input: 'email')
-  promptEmail(opts: { title: string; placeholder?: string; value?: string }): Promise<string | undefined> {
-    return new Promise<string | undefined>((resolve) => {
-      this.alertCtrl
-        .create({
-          header: opts.title,
-          inputs: [
-            {
-              name: 'email',
-              type: 'email',
-              placeholder: opts.placeholder || 'Entrez votre email',
-              value: opts.value || '',
-            },
-          ],
-          buttons: [
-            { text: 'Annuler', role: 'cancel', handler: () => resolve(undefined) },
-            {
-              text: 'Envoyer',
-              handler: (data) => {
-                const email = (data.email || '').trim();
-                if (!this.validateEmail(email)) {
-                  this.showToastError("L'adresse email n'est pas valide.");
-                  return false;
-                }
-                resolve(email);
-                return true;
-              },
-            },
-          ],
-        })
-        .then((alert) => alert.present());
+  /** Saisie libre ; undefined si le pop-up est fermé sans envoyer */
+  async promptTextarea(opts: ConfirmOptions & { placeholder: string }): Promise<string | undefined> {
+    const { data, role } = await this.openConfirmModal({
+      confirmText: 'Envoyer',
+      cancelText: 'Annuler',
+      ...opts,
     });
+    return role === 'confirm' ? data || undefined : undefined;
   }
 
-  // Saisie libre multi-ligne (remplace les anciens Swal.fire input: 'textarea')
-  promptTextarea(opts: {
-    title?: string;
-    placeholder?: string;
-    confirmText?: string;
-  }): Promise<string | undefined> {
-    return new Promise<string | undefined>((resolve) => {
-      this.alertCtrl
-        .create({
-          header: opts.title,
-          inputs: [
-            {
-              name: 'text',
-              type: 'textarea',
-              placeholder: opts.placeholder,
-            },
-          ],
-          buttons: [
-            { text: 'Annuler', role: 'cancel', handler: () => resolve(undefined) },
-            {
-              text: opts.confirmText || 'Envoyer',
-              handler: (data) => resolve((data.text || '').trim() || undefined),
-            },
-          ],
-        })
-        .then((alert) => alert.present());
+  private async openConfirmModal(opts: ConfirmOptions & { placeholder?: string }) {
+    const modal = await this.modalCtrl.create({
+      ...LIGHTBOX_MODAL,
+      component: ConfirmModalComponent,
+      componentProps: opts,
     });
+    await modal.present();
+    // Attend la fermeture complète : l'appelant peut ensuite fermer la modale du dessous
+    return modal.onDidDismiss<string>();
   }
 
   formatISODate(dateISO: string) {

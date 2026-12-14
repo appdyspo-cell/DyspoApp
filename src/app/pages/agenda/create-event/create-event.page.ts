@@ -3,9 +3,9 @@ import { Component, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
-import { AlertController, ModalController, NavController, SelectChangeEventDetail } from '@ionic/angular';
-import { IonSelectCustomEvent } from '@ionic/core';
+import { ModalController, NavController } from '@ionic/angular';
 import { Preferences } from '@capacitor/preferences';
+import { ChoiceOption, chooseInModal } from 'src/app/components/choice-modal/choice-modal.component';
 import { HELPER_MODAL } from 'src/app/components/helper/helper-modal';
 
 import {
@@ -152,7 +152,6 @@ export class CreateEventPage implements OnInit, OnDestroy {
     private logger: LoggerService,
     private zone: NgZone,
     private modalCtrl: ModalController,
-    private alertCtrl: AlertController,
     private shareSvc: ShareService,
     private celebrationSvc: CelebrationService
   ) {
@@ -234,7 +233,7 @@ export class CreateEventPage implements OnInit, OnDestroy {
           console.log('refStart', refStart);
           console.log('refEnd', refEnd);
 
-          this.pageTitle = 'Créer un événement';
+          this.pageTitle = this.is_multi ? 'Créer un événement' : 'Créer un événement perso';
           this.saveLabel = 'Sauvegarder';
 
           let eventType;
@@ -429,26 +428,19 @@ export class CreateEventPage implements OnInit, OnDestroy {
   }
 
   async disableShareLink() {
-    const alert = await this.alertCtrl.create({
-      header: 'Désactiver le lien ?',
-      message: "Le lien déjà envoyé ne fonctionnera plus. Un nouveau lien sera créé au prochain partage.",
-      buttons: [
-        { text: 'Annuler', role: 'cancel' },
-        {
-          text: 'Désactiver',
-          role: 'destructive',
-          handler: async () => {
-            try {
-              await this.shareSvc.disableLink(this.agendaEvent!);
-              this.utils.showToastSuccess('Lien désactivé');
-            } catch (err) {
-              this.utils.showToastError('Impossible de désactiver le lien, réessayez');
-            }
-          },
-        },
-      ],
+    const confirmed = await this.utils.confirmAction({
+      title: 'Désactiver le lien ?',
+      icon: 'unlink-outline',
+      message: 'Le lien déjà envoyé ne fonctionnera plus. Un nouveau lien sera créé au prochain partage.',
+      confirmText: 'Désactiver',
     });
-    await alert.present();
+    if (!confirmed) return;
+    try {
+      await this.shareSvc.disableLink(this.agendaEvent!);
+      this.utils.showToastSuccess('Lien désactivé');
+    } catch (err) {
+      this.utils.showToastError('Impossible de désactiver le lien, réessayez');
+    }
   }
 
   async ngOnInit() {
@@ -547,10 +539,10 @@ export class CreateEventPage implements OnInit, OnDestroy {
         this.agendaEvent.share_allowed = this.shareAllowed;
         this.agendaEvent.all_can_see_title = this.allCanSeeTitle;
         //Recurrence
-        if (
+        const isSeries =
           this.mode === 'new' &&
-          this.agendaEvent.recurrence !== AgendaEventRecurrence.ONE
-        ) {
+          this.agendaEvent.recurrence !== AgendaEventRecurrence.ONE;
+        if (isSeries) {
           const recurrence_period_int = parseInt(
             this.agendaEvent.recurrence_nb
           );
@@ -574,13 +566,12 @@ export class CreateEventPage implements OnInit, OnDestroy {
         // Non recurrent
         else {
           await this.agendaSvc.saveOrUpdateEvent(this.agendaEvent!, false);
-          // If New members -> send Notif
-          if (this.new_members.length > 0) {
-            this.notificationsSvc.sendInviteAgendaEvent(
-              this.new_members,
-              this.agendaEvent
-            );
-          }
+        }
+        // Nouveaux invités : notification (une seule pour toute une série)
+        if (this.new_members.length > 0) {
+          this.notificationsSvc
+            .sendInviteAgendaEvent(this.new_members, this.agendaEvent, isSeries)
+            .catch((e) => this.logger.sendError(e, 'sendInviteAgendaEvent', this.uid));
         }
 
         if (this.mode === 'new') {
@@ -917,39 +908,22 @@ export class CreateEventPage implements OnInit, OnDestroy {
       return;
     }
 
-    // ── Affichage dans un Alert ───────────────────────────────────────────────
-    const alert = await this.alertCtrl.create({
-      header: '✨ All in — Meilleures dates',
-      subHeader: `Pour ${memberUids.length} membre${memberUids.length > 1 ? 's' : ''}`,
-      cssClass: 'dyspo-alert-allin',
-      inputs: top3.map((s, idx) => ({
-        type: 'radio' as const,
-        label: s.label,
-        value: s.date,
-        checked: idx === 0,
-      })),
-      buttons: [
-        { text: 'Annuler', role: 'cancel' },
-        {
-          text: 'Choisir cette date',
-          handler: (selectedDate: Date) => {
-            if (!selectedDate || !this.agendaEvent) return;
-            // Applique la date tout en conservant l'heure existante
-            const currentStart = parseISO(this.agendaEvent.startISO);
-            const currentEnd   = parseISO(this.agendaEvent.endISO);
-            const duration = currentEnd.getTime() - currentStart.getTime();
-            const newStart = set(selectedDate, {
-              hours: getHours(currentStart),
-              minutes: getMinutes(currentStart),
-              seconds: 0,
-            });
-            const newEnd = new Date(newStart.getTime() + duration);
-            this.applyNewStartEnd(newStart, newEnd);
-          },
-        },
-      ],
+    const selectedDate = await chooseInModal(this.modalCtrl, {
+      title: `Meilleures dates pour ${memberUids.length} membre${memberUids.length > 1 ? 's' : ''}`,
+      icon: 'sparkles-outline',
+      options: top3.map((s) => ({ value: s.date, label: s.label })),
     });
-    await alert.present();
+    if (!selectedDate || !this.agendaEvent) return;
+    // Applique la date tout en conservant l'heure existante
+    const currentStart = parseISO(this.agendaEvent.startISO);
+    const currentEnd   = parseISO(this.agendaEvent.endISO);
+    const duration = currentEnd.getTime() - currentStart.getTime();
+    const newStart = set(selectedDate, {
+      hours: getHours(currentStart),
+      minutes: getMinutes(currentStart),
+      seconds: 0,
+    });
+    this.applyNewStartEnd(newStart, new Date(newStart.getTime() + duration));
   }
 
   /** Met à jour les dates début/fin de l'événement et recalcule les champs formatés. */
@@ -1026,13 +1000,47 @@ export class CreateEventPage implements OnInit, OnDestroy {
     }
   }
 
-  onRecurrenceChanged(ev: IonSelectCustomEvent<SelectChangeEventDetail<any>>) {
-    console.log('Recuurence cahnged');
-    if (ev.detail.value === AgendaEventRecurrence.ONE) {
-      this.agendaEvent!.recurrence_nb = '0';
-    } else {
-      this.agendaEvent!.recurrence_nb = '1';
-    }
+  private readonly recurrenceOptions: ChoiceOption<AgendaEventRecurrence>[] = [
+    { value: AgendaEventRecurrence.ONE, label: '1 fois' },
+    { value: AgendaEventRecurrence.DAILY, label: 'Quotidienne' },
+    { value: AgendaEventRecurrence.WEEKLY, label: 'Hebdomadaire' },
+  ];
+
+  /** Durées proposées : en mois si hebdomadaire, en semaines si quotidienne */
+  private get recurrenceDurationOptions(): ChoiceOption<string>[] {
+    return this.agendaEvent?.recurrence === AgendaEventRecurrence.WEEKLY
+      ? [1, 2, 3, 4, 5, 6].map((m) => ({ value: `${m}`, label: `${m} mois` }))
+      : [1, 2, 3, 4].map((s) => ({ value: `${s}`, label: this.getSemaineLabel(s) }));
+  }
+
+  get recurrenceLabel(): string {
+    return this.recurrenceOptions.find((o) => o.value === this.agendaEvent?.recurrence)?.label ?? '';
+  }
+
+  get recurrenceDurationLabel(): string {
+    return this.recurrenceDurationOptions.find((o) => o.value === this.agendaEvent?.recurrence_nb)?.label ?? '';
+  }
+
+  async chooseRecurrence() {
+    const value = await chooseInModal(this.modalCtrl, {
+      title: 'Récurrence',
+      icon: 'repeat-outline',
+      options: this.recurrenceOptions,
+      value: this.agendaEvent!.recurrence,
+    });
+    if (value === undefined || value === this.agendaEvent!.recurrence) return;
+    this.agendaEvent!.recurrence = value;
+    this.agendaEvent!.recurrence_nb = value === AgendaEventRecurrence.ONE ? '0' : '1';
+  }
+
+  async chooseRecurrenceDuration() {
+    const value = await chooseInModal(this.modalCtrl, {
+      title: 'Pendant',
+      icon: 'hourglass-outline',
+      options: this.recurrenceDurationOptions,
+      value: this.agendaEvent!.recurrence_nb,
+    });
+    if (value !== undefined) this.agendaEvent!.recurrence_nb = value;
   }
 
   getSelectedFriendStatusLabel(status: FriendStatus): string {

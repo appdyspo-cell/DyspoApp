@@ -25,6 +25,7 @@
   <ng-container *ngIf="!loading && me">
     <!-- Compteur et progression -->
     <section class="rw-hero">
+      <span class="rw-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <div class="rw-hero-top">
         <div>
           <p class="rw-hero-label">Amis parrainés</p>
@@ -40,9 +41,11 @@
 
       <div class="rw-people" *ngIf="me.referrals.length">
         <div class="rw-avatars">
-          <div class="rw-av" *ngFor="let r of validatedReferrals.slice(0, 6); trackBy: trackByIndex"
-            [style.background-image]="r.avatar ? 'url(' + r.avatar + ')' : null">
-            <span *ngIf="!r.avatar">{{ r.firstname.charAt(0) }}</span>
+          <div class="rw-friend" *ngFor="let r of validatedReferrals.slice(0, 6); trackBy: trackByIndex">
+            <div class="rw-av" [style.background-image]="r.avatar ? 'url(' + r.avatar + ')' : null">
+              <span *ngIf="!r.avatar">{{ r.firstname.charAt(0) }}</span>
+            </div>
+            <span class="rw-friend-name">{{ r.firstname }}</span>
           </div>
         </div>
         <span class="rw-pending" *ngIf="me.pending > 0">+{{ me.pending }} en attente</span>

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, inject, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, inject, OnDestroy, NgZone, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import {
   ActionSheetController,
   IonModal,
@@ -90,7 +90,7 @@ const FAN_KEYFRAMES: Record<string, Keyframe[]> = {
     styleUrls: ['./user-status.page.scss'],
     standalone: false
 })
-export class UserStatusPage implements OnInit, OnDestroy {
+export class UserStatusPage implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(IonModal) modal!: IonModal;
   userInfo: AppUser | undefined;
   dyspoStatus = UserDyspoStatus;
@@ -135,9 +135,13 @@ export class UserStatusPage implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private startup = inject(StartupService);
   readonly lightbox = LIGHTBOX_MODAL;
+  @ViewChild('content', { read: ElementRef }) private content!: ElementRef<HTMLIonContentElement>;
   @ViewChild('createMenuEl') private createMenuEl!: ElementRef<HTMLElement>;
   createMenuOpen = false;
   private createMenuAnimations: Animation[] = [];
+  /** Position dans l'animation du menu : 0 = replié, FAN_DURATION = déplié */
+  private createMenuTime = 0;
+  private createMenuFrame = 0;
   /** Logo masqué en attendant l'animation d'ouverture */
   logoHidden = !launchAnimationDone;
   private resolveStatusKnown!: () => void;
@@ -156,6 +160,7 @@ export class UserStatusPage implements OnInit, OnDestroy {
   }
 
   constructor(
+    private zone: NgZone,
     public userSvc: UserService,
     private modalCtrl: ModalController,
     private notificationsSvc: NotificationService,
@@ -305,26 +310,50 @@ export class UserStatusPage implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.ctaInterval) clearInterval(this.ctaInterval);
     if (this.nextEventsInterval) clearInterval(this.nextEventsInterval);
+    cancelAnimationFrame(this.createMenuFrame);
     this.unsubscribeAll();
     this.resumeHandle?.remove();
   }
 
-  /** Déplie ou replie le menu « créer un event » ; le repli joue la même animation à l'envers */
+  /**
+   * Déplie ou replie le menu « créer un event » ; le repli joue la même animation à l'envers.
+   * Les animations restent en pause et on avance nous-mêmes leur position à chaque image :
+   * la lecture à l'envers du navigateur (playbackRate négatif) se referme mal sur Android.
+   */
   setCreateMenu(open: boolean) {
     if (open === this.createMenuOpen) return;
     this.createMenuOpen = open;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    cancelAnimationFrame(this.createMenuFrame);
     if (!this.createMenuAnimations.length) {
-      this.createMenuAnimations = Object.entries(FAN_KEYFRAMES).map(([selector, keyframes]) =>
-        this.createMenuEl.nativeElement
+      this.createMenuAnimations = Object.entries(FAN_KEYFRAMES).map(([selector, keyframes]) => {
+        const animation = this.createMenuEl.nativeElement
           .querySelector(selector)!
-          .animate(keyframes, { duration: reduced ? 1 : FAN_DURATION, fill: 'both' })
-      );
+          .animate(keyframes, { duration: FAN_DURATION, fill: 'both' });
+        animation.pause();
+        return animation;
+      });
     }
-    for (const animation of this.createMenuAnimations) {
-      animation.playbackRate = open ? 1 : -1;
-      animation.play();
-    }
+    const end = open ? FAN_DURATION : 0;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.createMenuTime = end;
+
+    let last = performance.now();
+    const step = (now: number) => {
+      // 32 ms au plus par image : si le téléphone rame, l'animation ralentit au lieu de sauter
+      const elapsed = Math.min(Math.max(now - last, 0), 32);
+      last = now;
+      this.createMenuTime = open
+        ? Math.min(this.createMenuTime + elapsed, end)
+        : Math.max(this.createMenuTime - elapsed, end);
+      this.createMenuAnimations.forEach((animation) => (animation.currentTime = this.createMenuTime));
+      if (this.createMenuTime !== end) {
+        this.createMenuFrame = requestAnimationFrame(step);
+      } else if (!open) {
+        // Replié : on rend la main au CSS, dont l'état de repos est identique
+        this.createMenuAnimations.forEach((animation) => animation.cancel());
+        this.createMenuAnimations = [];
+      }
+    };
+    this.zone.runOutsideAngular(() => (this.createMenuFrame = requestAnimationFrame(step)));
   }
 
   /** Après un choix, le menu se replie une fois le zoom vers la page suivante terminé */
@@ -379,6 +408,14 @@ export class UserStatusPage implements OnInit, OnDestroy {
       this.agendaSvc.updateOrCreateDyspo(this.todayDyspo);
       if (this.todayDyspo.userDyspo !== previous) this.animateStatusLogo();
     }
+  }
+
+  /** Masque la barre de défilement de la page : elle est dans le shadow DOM d'ion-content, hors d'atteinte du SCSS */
+  async ngAfterViewInit() {
+    const scroller = await this.content.nativeElement.getScrollElement();
+    const style = document.createElement('style');
+    style.textContent = '.inner-scroll { scrollbar-width: none } .inner-scroll::-webkit-scrollbar { display: none }';
+    scroller.getRootNode().appendChild(style);
   }
 
   async ionViewDidEnter() {

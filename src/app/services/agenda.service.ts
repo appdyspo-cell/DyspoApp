@@ -677,6 +677,8 @@ export class AgendaService {
           limit(31)
         )
       );
+      // Hors ligne, une réponse vide ne prouve rien
+      if (snap.empty && snap.metadata.fromCache) return true;
       return snap.docs.some(
         (d) => (d.data() as AgendaDyspoItem).userDyspo !== UserDyspoStatus.UNDEFINED
       );

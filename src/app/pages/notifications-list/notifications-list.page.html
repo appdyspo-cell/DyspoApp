@@ -27,29 +27,16 @@
       <ion-icon name="hand-left-outline"></ion-icon>
       <span>Demandes de participation</span>
     </div>
-    <ion-list class="ion-no-padding">
-      <ion-item
-        *ngFor="let p of joinRequests"
-        (click)="openJoinRequest(p)"
-        lines="full"
-        class="friend-item"
-        button
-        detail="false"
-      >
-        <ion-thumbnail slot="start">
-          <img [src]="p.request.avatarPath || defaultImage" class="crop_img" />
-        </ion-thumbnail>
-        <ion-label class="ion-text-wrap">
-          <ion-row class="ion-align-items-center">
-            <strong>{{ p.request.firstname || "Quelqu'un" }}</strong>&nbsp;demande à participer
-          </ion-row>
-          <ion-row class="ion-align-items-center join-event-title">
-            {{ p.event.title }}
-          </ion-row>
-        </ion-label>
-        <ion-icon slot="end" name="chevron-forward-outline" color="medium"></ion-icon>
-      </ion-item>
-    </ion-list>
+    <button class="event-wrapper request-row" type="button" *ngFor="let p of joinRequests" (click)="openJoinRequest(p)">
+      <img class="request-avatar" [attr.data-event-type]="p.event.type" alt=""
+        [src]="p.request.avatarPath || defaultImage" (error)="$any($event.target).src = defaultImage" />
+      <span class="request-text">
+        <strong>{{ p.request.firstname || "Quelqu'un" }}</strong>
+        <small>demande à participer à</small>
+        <small>{{ p.event.title }}</small>
+        <span class="request-label" [attr.data-event-type]="p.event.type">Participation</span>
+      </span>
+    </button>
   </div>
 
   <!-- Demandes d'amis -->
@@ -58,33 +45,15 @@
       <ion-icon name="person-add-outline"></ion-icon>
       <span>Demandes d'amis</span>
     </div>
-    <ion-list class="ion-no-padding">
-      <ion-item
-        *ngFor="let friend of friendsSuggested"
-        (click)="openFriendRequests()"
-        lines="full"
-        class="friend-item"
-        button
-        detail="false"
-      >
-        <ion-thumbnail slot="start">
-          <img
-            [defaultImage]="defaultImage"
-            [lazyLoad]="friend.userData?.avatarPath!"
-            class="crop_img fade-img"
-          />
-        </ion-thumbnail>
-        <ion-label>
-          <ion-row class="ion-align-items-center">
-            {{ friend.userData?.firstname }}
-          </ion-row>
-          <ion-row class="ion-align-items-center">
-            {{ friend.userData?.lastname | uppercase }}
-          </ion-row>
-        </ion-label>
-        <ion-icon slot="end" name="chevron-forward-outline" color="medium"></ion-icon>
-      </ion-item>
-    </ion-list>
+    <button class="event-wrapper request-row" type="button" *ngFor="let friend of friendsSuggested" (click)="openFriendRequests()">
+      <img class="request-avatar" alt=""
+        [src]="friend.userData?.avatarPath || defaultImage" (error)="$any($event.target).src = defaultImage" />
+      <span class="request-text">
+        <strong>{{ friend.userData?.firstname }} {{ friend.userData?.lastname | uppercase }}</strong>
+        <small>souhaite vous ajouter en ami</small>
+        <span class="request-label">Demande d'ami</span>
+      </span>
+    </button>
   </div>
 
   <!-- Invitations événements -->

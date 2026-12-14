@@ -2,7 +2,6 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 
 import { Router } from '@angular/router';
 import {
-  AlertController,
   IonModal,
   ModalController,
   NavController,
@@ -133,7 +132,6 @@ export class ParametresPage implements OnInit {
 
   constructor(
     public route: Router,
-    public alertController: AlertController,
     private common: UtilsService,
     private navCtrl: NavController,
     private authSvc: AuthService,
@@ -234,25 +232,23 @@ export class ParametresPage implements OnInit {
       );
 
       if (this.compareVersions(current, latest) >= 0) {
-        const alert = await this.alertController.create({
-          header: 'Application à jour',
-          message: `Vous avez la dernière version de Dyspo (${current}).`,
-          buttons: ['OK'],
-        });
-        await alert.present();
+        this.utils.showAlert(
+          `Vous avez la dernière version de Dyspo (${current}).`,
+          'Application à jour',
+          'checkmark-outline'
+        );
       } else {
-        const alert = await this.alertController.create({
-          header: 'Mise à jour disponible',
-          message: `La version ${latest} de Dyspo est disponible (vous avez la ${current}).`,
-          buttons: [
-            { text: 'Plus tard', role: 'cancel' },
-            {
-              text: 'Mettre à jour',
-              handler: () => this.utils.openExternal(value('store_url')),
-            },
-          ],
-        });
-        await alert.present();
+        this.utils
+          .confirmAction({
+            title: 'Mise à jour disponible',
+            icon: 'download-outline',
+            message: `La version ${latest} de Dyspo est disponible (vous avez la ${current}).`,
+            confirmText: 'Mettre à jour',
+            cancelText: 'Plus tard',
+          })
+          .then((update) => {
+            if (update) this.utils.openExternal(value('store_url'));
+          });
       }
     } catch (e) {
       this.logger.logDebug('checkForUpdate (paramètres)', e);
@@ -331,27 +327,15 @@ export class ParametresPage implements OnInit {
   async deleteAccount() {
     this.logger.logDebug('del');
     this.saveFilters = false;
-    const alert = await this.alertController.create({
-      cssClass: 'delete-account-alert',
-      header: 'Vous voulez vraiment quitter la communauté Dyspo!?',
-      buttons: [
-        {
-          text: 'NON',
-          role: 'cancel',
-          cssClass: 'secondary',
-          handler: () => {},
-        },
-        {
-          text: 'OUI',
-          // Pas d'await : la fenêtre se ferme tout de suite, la roue d'attente prend le relais
-          handler: () => {
-            this.confirmDeleteAccount();
-          },
-        },
-      ],
+    const confirmed = await this.utils.confirmAction({
+      title: 'Vous voulez vraiment quitter la communauté Dyspo !?',
+      icon: 'person-remove-outline',
+      image: 'assets/newimg/fantome_triste.svg',
+      message: 'Votre compte sera supprimé.',
+      confirmText: 'Oui',
+      cancelText: 'Non',
     });
-
-    await alert.present();
+    if (confirmed) this.confirmDeleteAccount();
   }
 
   private async confirmDeleteAccount() {

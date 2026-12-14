@@ -1,0 +1,33 @@
+<ion-content (click)="answer(false)">
+  <div class="helper-backdrop">
+    <div class="helper-card lightbox-card" (click)="$event.stopPropagation()">
+
+      <div class="helper-header">
+        <div class="helper-header-icon">
+          <ion-icon [name]="icon"></ion-icon>
+        </div>
+        <div class="helper-header-text">
+          <div class="helper-title">{{ title }}</div>
+        </div>
+      </div>
+
+      <img *ngIf="image" class="confirm-image" [src]="image" alt="" />
+      <p class="confirm-message" *ngIf="message">{{ message }}</p>
+      <textarea
+        *ngIf="placeholder"
+        class="confirm-text"
+        rows="4"
+        maxlength="300"
+        [attr.aria-label]="title"
+        [placeholder]="placeholder"
+        [(ngModel)]="text"
+      ></textarea>
+
+      <div class="confirm-buttons">
+        <button type="button" class="confirm-yes" [disabled]="!!placeholder && !text.trim()" (click)="answer(true)">{{ confirmText }}</button>
+        <button type="button" class="confirm-no" *ngIf="cancelText" (click)="answer(false)">{{ cancelText }}</button>
+      </div>
+
+    </div>
+  </div>
+</ion-content>

@@ -72,12 +72,30 @@ ion-header {
     &.chip-active {
       background: var(--d-brand) !important;
       color: #fff !important;
+
+      // La puce « Kid(s) » est du même bleu que le fond
+      .chip-evt { box-shadow: 0 0 0 1.5px #fff; }
     }
   }
 }
 
-.holidays {
-  border: 1.5px dashed var(--d-text-tertiary);
+// Rond pointillé dessiné en SVG : 8 tirets réguliers sur tout le tour
+// (une bordure « dashed » laisse un trou à cette taille)
+.chip-holidays {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  color: var(--d-text-secondary);
+
+  circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-dasharray: 6 4;
+  }
+
+  .chip-active & { color: #fff; }
 }
 
 // ── Calendrier sticky ─────────────────────────────────────────────────────────
@@ -272,7 +290,8 @@ ion-list {
 
 // ── Bouton aide ───────────────────────────────────────────────────────────────
 
-.btn-help {
+// « ion-buttons » : sans lui, Ionic impose ses marges dans les barres
+ion-buttons .btn-help {
   --color: var(--d-brand);
   --color-hover: var(--ion-color-tertiary-shade);
   --color-focused: var(--ion-color-tertiary-shade);
@@ -283,6 +302,8 @@ ion-list {
   --padding-start: 0;
   --padding-end: 0;
   width: 34px;
+  // Le vide autour du « ? » passe sous le titre et le bouton voisin : la zone tactile reste de 34px
+  margin-inline: -6px -4px;
 
   ion-icon { font-size: 22px; }
 }
@@ -291,30 +312,27 @@ ion-header ion-title {
   padding-inline-end: 2px;
 }
 
-// Événements passés grisés dans la liste sous le calendrier
-// Liste sous le calendrier : fine bande à gauche, de la couleur du type d'événement
-// (mêmes couleurs que l'en-tête de la discussion)
-ion-list ion-item[data-event-type] {
-  --event-color: #f95812; // perso
+// Date soulignée de la couleur du type d'événement (--event-color : voir global.scss)
+.event-date {
+  width: 77px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
 
-  &[data-event-type='NOKIDS'] { --event-color: var(--d-dyspo); }
-  &[data-event-type='KIDS']   { --event-color: var(--d-dyspo-kids); }
-  &[data-event-type='FREE']   { --event-color: #f5c842; }
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 2;
-    width: 3px;
-    background: var(--event-color);
-    pointer-events: none;
+  > div {
+    width: fit-content;
+    padding-bottom: 2px;
+    border-bottom: 3px solid var(--event-color);
   }
 }
 
+// Événements passés grisés dans la liste sous le calendrier
 ion-item.past-event {
   opacity: 0.45;
   filter: grayscale(1);
+
+  // Même gris pour tous les types : des gris différents font paraître les traits plus ou moins épais
+  .event-date > div { border-bottom-color: var(--d-text-secondary); }
 }
 
 // ── Remplissage des dispos (mode pinceau) ─────────────────────────────────────
