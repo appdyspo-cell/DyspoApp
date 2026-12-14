@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FriendsSelectorComponent } from 'src/app/components/friends/friends-selector.component';
 import { IonicModule } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
-import { PictureComponent } from 'src/app/components/picture/picture.component';
 import { AgendaEventMiniComponent } from 'src/app/components/agenda-event-mini/agenda-event-mini.component';
 import { AgendaEventInfoComponent } from 'src/app/components/agenda-event-info/agenda-event-info.component';
 import { LazyLoadImageModule } from 'ng-lazyload-image';
@@ -27,7 +26,6 @@ import { SharedEventComponent } from 'src/app/components/shared-event/shared-eve
 @NgModule({
   declarations: [
     FriendsSelectorComponent,
-    PictureComponent,
     AgendaEventMiniComponent,
     AgendaEventInfoComponent,
     ChatMenuComponent,
@@ -52,7 +50,6 @@ import { SharedEventComponent } from 'src/app/components/shared-event/shared-eve
   ],
   exports: [
     FriendsSelectorComponent,
-    PictureComponent,
     AgendaEventMiniComponent,
     ChatMenuComponent,
     AgendaEventInfoComponent,

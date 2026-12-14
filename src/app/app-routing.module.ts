@@ -66,13 +66,6 @@ const routes: Routes = [
       ),
   },
   {
-    path: 'group-info',
-    loadChildren: () =>
-      import('./pages/chat/group-info/group-info.module').then(
-        (m) => m.GroupInfoPageModule
-      ),
-  },
-  {
     path: 'group-chatting',
     loadChildren: () =>
       import('./pages/chat/group-chatting/group-chatting.module').then(
@@ -84,13 +77,6 @@ const routes: Routes = [
     loadChildren: () =>
       import('./pages/chat/create-group/create-group.module').then(
         (m) => m.CreateGroupPageModule
-      ),
-  },
-  {
-    path: 'create-group-info',
-    loadChildren: () =>
-      import('./pages/chat/create-group-info/create-group-info.module').then(
-        (m) => m.CreateGroupInfoPageModule
       ),
   },
   {
