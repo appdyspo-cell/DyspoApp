@@ -6,6 +6,7 @@
  * Un déploiement de ce codebase ne touche jamais aux fonctions des autres codebases.
  *
  * weekendSuggestions          — jeudi 18 h (Paris) : « Samedi, 3 amis sont dyspo comme toi »
+ *                               (marche / arrêt depuis le back-office, page Réglages)
  * previewWeekendSuggestion    — appel depuis l'app (Paramètres) : calcule la suggestion de
  *                               l'utilisateur connecté et la lui envoie, pour tester.
  *
@@ -261,18 +262,21 @@ function wantsSuggestions(user) {
 // ── Jeudi 18 h : envoi à tous ───────────────────────────────────────────────
 
 /**
- * Interrupteur de l'envoi automatique du jeudi. En pause tant que la version de
- * l'app qui gère ces notifications (1.4.10) n'est pas publiée sur les deux stores.
+ * Interrupteur de l'envoi automatique du jeudi : backoffice_settings/weekend_notification,
+ * champ enabled, changé depuis le back-office (page Réglages). Absent ou autre chose
+ * que true = pas d'envoi. Le compte rendu de chaque jeudi est écrit dans last_run.
  * Le test depuis l'app (previewWeekendSuggestion) n'est pas concerné.
- * Pour réactiver : true, puis firebase deploy --only functions:growth:weekendSuggestions --project prod
  */
-const WEEKEND_AUTO_ENABLED = false;
+const WEEKEND_SETTING = 'backoffice_settings/weekend_notification';
 
 exports.weekendSuggestions = onSchedule(
   { schedule: '0 18 * * 4', timeZone: TZ, timeoutSeconds: 540, memory: '512MiB' },
   async () => {
-    if (!WEEKEND_AUTO_ENABLED) {
-      logger.info('weekendSuggestions en pause (WEEKEND_AUTO_ENABLED = false) : aucun envoi');
+    const setting = db.doc(WEEKEND_SETTING);
+    const enabled = (await setting.get()).data()?.enabled === true;
+    if (!enabled) {
+      logger.info('weekendSuggestions en pause (arrêtée dans le back-office) : aucun envoi');
+      await setting.set({ last_run: { ms: Date.now(), enabled: false } }, { merge: true });
       return;
     }
     const weekend = upcomingWeekend();
@@ -310,6 +314,9 @@ exports.weekendSuggestions = onSchedule(
       sent,
       failed,
     });
+    await setting.set({
+      last_run: { ms: Date.now(), enabled: true, candidates: candidates.length, sent, failed },
+    }, { merge: true });
   }
 );
 
